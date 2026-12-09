@@ -112,6 +112,10 @@ div.rbody:active{opacity:1}
 .rtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .name{font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .sub{font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.rtext .chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;margin:4px 0 1px}
+.fact{font-size:12.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;background:rgba(120,120,128,.18);color:var(--ink2);white-space:nowrap}
+.fact.dose{background:color-mix(in srgb,var(--c,#0a84ff) 16%,transparent);color:var(--ink);font-size:13.5px}
+.row.done .fact,.row.skipped .fact{opacity:.5}
 .meta{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .meta .ok{color:var(--ok-ink);font-weight:600} .meta .bad{color:var(--late-ink);font-weight:600} .meta .warn{color:var(--due-ink);font-weight:600}
 .row.done .name,.row.skipped .name{color:var(--muted)}
@@ -247,7 +251,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.12'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-09.13'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -427,7 +431,7 @@ function renderToday(){
       const same = open.filter(s => s.time===next.time);
       h += `<div class="card next noprint"><div class="top"><div><div class="eyebrow">Next up</div><div class="when tnum">${fmtT(next.time)}</div></div>
         <span class="pill ${diff<=0?'due':''}">${diff<=0 ? 'Due now' : 'in '+dur(diff)}</span></div>
-        <ul>${same.map(s => `<li>${tile(s.item.cat)}<span class="rtext"><span class="name">${esc(s.item.name)}</span>${s.item.details?`<span class="sub">${esc(s.item.details)}</span>`:''}</span></li>`).join('')}</ul></div>`;
+        <ul>${same.map(s => `<li>${tile(s.item.cat)}<span class="rtext"><span class="name">${esc(s.item.name)}</span>${facts(s.item)}</span></li>`).join('')}</ul></div>`;
     } else if (!late.length && slots.length) {
       h += `<div class="card next noprint" style="text-align:center"><div style="font-size:34px">🎉</div><div class="when" style="font-size:20px">All done for today</div></div>`;
     }
@@ -442,11 +446,11 @@ function renderToday(){
     const gst = states.includes('late') ? 'late' : states.includes('due') ? 'due' : grp.every(s => s.entry) ? 'done' : '';
     const diff = toMin(t) - nowMin();
     const rel = !isToday ? '' : gst==='done' ? 'Complete' : gst==='late' ? dur(diff)+' overdue' : gst==='due' ? 'Due now' : 'in '+dur(diff);
-    const canAll = isToday && diff <= 60 && grp.filter(s => !s.entry && s.item.cat!=='feed').length > 1;
+    const canAll = isToday && diff <= 60 && grp.filter(s => !s.entry).length > 1;
     h += `<div class="ghead ${gst}"><span class="gtime tnum">${fmtT(t)}</span><span class="grel noprint">${rel}</span>${canAll?`<button class="link noprint" data-act="all" data-t="${t}">Mark all done</button>`:''}</div><div class="list">`;
     for (const s of grp) {
       const i = slots.indexOf(s), st = slotState(s, viewDate), e = s.entry;
-      let meta = s.item.use ? esc(s.item.use) : '';
+      let meta = '';
       if (e) {
         const tm = timing(e, viewDate);
         const bits = [e.status==='done' ? `<span class="ok">Done ${fmtTs(e.at)}</span>` : 'Skipped'];
@@ -457,7 +461,7 @@ function renderToday(){
       } else if (st==='late') meta = `<span class="bad">Overdue</span>${meta?' · '+meta:''}`;
       h += `<div class="row ${st}" data-key="${esc(skey(s))}">
         <button class="rbody" data-act="edit" data-i="${i}">${tile(s.item.cat)}
-          <span class="rtext"><span class="name">${esc(s.item.name)}</span>${s.item.details?`<span class="sub">${esc(s.item.details)}</span>`:''}${meta?`<span class="meta">${meta}</span>`:''}</span></button>
+          <span class="rtext"><span class="name">${esc(s.item.name)}</span>${facts(s.item)}${meta?`<span class="meta">${meta}</span>`:''}</span></button>
         <button class="check" data-act="check" data-i="${i}" aria-label="${e?'Undo':'Mark done'} ${esc(s.item.name)} ${fmtT(s.time)}">${CHECK}</button></div>`;
     }
     h += `</div>`;
@@ -569,7 +573,7 @@ const MEDTIPS = [
   'Flush the g-tube before and after, and run the feed over the time his plan says — not faster.',
   'Vent or burp the g-tube if his team showed you how and he seems gassy or uncomfortable.',
   'Stop and call the team if he vomits a lot, has a swollen hard belly, or seems in pain.',
-  'Enter the amount given (mL) when you check it off so the daily total adds up on the Log tab.']},
+  'Just tap the circle — the usual amount is logged for you. Tap the feed itself if he took a different amount.']},
  {re:/start continuous/i, use:'Nutrition', tips:[
   'Overnight continuous feed runs 10 PM – 6 AM on the pump at 50 mL/hr (400 mL). Swap in fresh formula at 2 AM — it is only good for 4 hours.',
   'Double-check the pump rate against his plan every time you start it.',
@@ -658,6 +662,25 @@ const MEDTIPS = [
 function medInfo(it){ return MEDTIPS.find(t => t.re.test(it.name||'') && (t.prn===undefined || t.prn===(it.mode==='prn'))); }
 function tipsFor(it){ const m = medInfo(it); return m ? m.tips : []; }
 // fill in "what it's for" on items loaded from an older backup that didn't have it
+function facts(it){
+  const d = it.details||'', out = [];
+  if (it.cat==='feed') {
+    if (it.amt) out.push(['dose', it.amt+' mL']);
+    const mins = d.match(/(\d+)\s*min/i); if (mins) out.push(['', 'over '+mins[1]+' min']);
+    const rate = d.match(/(\d+)\s*mL\/hr/i); if (rate) out.push(['dose', rate[1]+' mL/hr']);
+    const hrs = d.match(/for (\d+) hours/i); if (hrs) out.push(['', hrs[1]+' hrs']);
+  } else {
+    const ml = d.match(/([\d.]+)\s*mL/i), puff = d.match(/(\d+)\s*puffs?/i), str = d.match(/([\d.]+)\s*(mg|mcg|units)/i);
+    if (ml) out.push(['dose', ml[1]+' mL']); else if (puff) out.push(['dose', puff[1]+' puffs']);
+    if (str) out.push(['', str[1]+' '+str[2]]);
+    const r = /nebuli/i.test(d) ? 'Nebulizer' : /g-?\s?tube/i.test(d) ? 'G-tube' : /puff|inhal/i.test(d) ? 'Inhaler' : /topical/i.test(d) ? 'On skin' : /rect/i.test(d) ? 'Rectal' : '';
+    if (r) out.push(['', r]);
+    if (/wean/i.test(d)) out.push(['', 'Wean dose']);
+  }
+  if (it.use) out.push(['', it.use]);
+  return out.length ? `<span class="chips">${out.map(([c,t]) => `<span class="fact ${c}">${esc(t)}</span>`).join('')}</span>` : (d ? `<span class="sub">${esc(d)}</span>` : '');
+}
+function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
   const c = f(/start continuous/i); if (c) { c.times = ['22:00']; c.start = '22:00'; c.details = '50 mL/hr for 8 hours (400 mL total) — hang only 4 hours (200 mL) of formula at a time'; }
   const e = f(/stop continuous/i); if (e) { e.times = ['06:00']; e.start = '06:00'; e.details = 'End the overnight pump feed — should total about 400 mL'; }
@@ -752,7 +775,7 @@ function slotDialog(s){
       ${hist.length?`<div><span>Recent</span><span>${hist.map(x => esc(whenText(x.at))).join('<br>')}</span></div>`:''}
     </div>
     <div class="${isFeed?'grid2':''}"><label>Time done<input type="time" name="t" value="${t}" required></label>
-    ${isFeed?`<label>Amount (mL)<input type="number" name="amount" inputmode="decimal" step="any" min="0" value="${esc(e&&e.amount||'')}"></label>`:''}</div>
+    ${isFeed?`<label>Amount (mL)<input type="number" name="amount" inputmode="decimal" step="any" min="0" value="${esc(e&&e.amount||it.amt||'')}"></label>`:''}</div>
     <label>Note<textarea name="note" placeholder="Optional — how it went, anything to mention">${esc(e&&e.note||'')}</textarea></label>
     <button class="btn primary" value="done">${e&&e.status==='done'?'Save':'Mark done'}</button>
     <div class="btnrow"><button class="btn sm" value="skip" formnovalidate>Skip</button>
@@ -800,6 +823,7 @@ function itemDialog(it, preset){
     <label>Name<input name="name" value="${esc(v.name)}" placeholder="e.g. Morning medicine, Bottle feed" required></label>
     <label>Type<select name="cat">${Object.entries(CATS).map(([k,c]) => `<option value="${k}" ${v.cat===k?'selected':''}>${c.ico} ${c.label}</option>`).join('')}</select></label>
     <label>Dose / amount / instructions<input name="details" value="${esc(v.details)}" placeholder="Copy exactly from the care team’s orders"></label>
+    <label>Usual amount, mL (feeds — filled in automatically when you check it off)<input type="number" name="amt" inputmode="decimal" step="any" min="0" value="${esc(v.amt||'')}"></label>
     <label>What it’s for (optional)<input name="use" value="${esc(v.use)}" placeholder="e.g. Breathing treatment"></label>
     <label>How often<select name="mode">
       <option value="interval" ${v.mode==='interval'?'selected':''}>Every few hours, around the clock</option>
@@ -837,7 +861,7 @@ function itemDialog(it, preset){
   function read(form){
     const f = Object.fromEntries(new FormData(form));
     return {name:f.name.trim(), cat:f.cat, details:f.details.trim(), use:f.use.trim(), mode:f.mode, every:Number(f.every)||3, start:f.start||'08:00',
-      minGap:Number(f.minGap)||'', times:[...box.querySelectorAll('.tm')].map(i => i.value).filter(Boolean)};
+      minGap:Number(f.minGap)||'', amt:Number(f.amt)||'', times:[...box.querySelectorAll('.tm')].map(i => i.value).filter(Boolean)};
   }
   function sync(){
     const d = read(form);
@@ -855,7 +879,7 @@ function flash(keys){
   if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(12); } catch(e){}
   for (const k of keys) { const el = document.querySelector('[data-key="'+CSS.escape(k)+'"]'); if (el) el.classList.add('just'); }
 }
-function markDone(s){ setEntry(viewDate, {itemId:s.item.id, name:s.item.name, cat:s.item.cat, slot:s.time, status:'done', at:Date.now(), amount:'', note:''}); }
+function markDone(s){ setEntry(viewDate, {itemId:s.item.id, name:s.item.name, cat:s.item.cat, slot:s.time, status:'done', at:Date.now(), amount:s.item.amt?String(s.item.amt):'', note:''}); }
 
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act],[data-tab]');
@@ -866,11 +890,11 @@ document.addEventListener('click', ev => {
   if (act==='check') {
     const s = slots[b.dataset.i];
     if (s.entry) { if (confirm('Undo “'+s.item.name+'” at '+fmtT(s.time)+'?')) { removeEntry(viewDate, s.entry); render(); } return; }
-    if (s.item.cat==='feed' || viewDate!==today()) return slotDialog(s);
+    if (viewDate!==today()) return slotDialog(s);
     markDone(s); render(); return flash([skey(s)]);
   }
   if (act==='all') {
-    const grp = slots.filter(s => s.time===b.dataset.t && !s.entry && s.item.cat!=='feed');
+    const grp = slots.filter(s => s.time===b.dataset.t && !s.entry);
     if (!confirm('Mark these '+grp.length+' as done now?\n\n'+grp.map(s => '• '+s.item.name).join('\n'))) return;
     grp.forEach(markDone); render(); return flash(grp.map(skey));
   }
@@ -909,9 +933,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -981,7 +1005,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkUpdate(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 5*60*1000);
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 checkUpdate();
