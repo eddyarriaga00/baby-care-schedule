@@ -543,46 +543,108 @@ const TIPS = [
   'Check the “5 rights”: right baby, right medicine, right dose (in mL), right time, right way (g-tube, nebulizer, inhaler, skin, rectal).',
   'Read the label against this list every time — several medicines come as similar-looking liquids.',
   'Use the oral syringe that came with the medicine and draw up exactly the mL on the label. Never use kitchen spoons.',
-  'Shake suspensions (like hydrocortisone) before drawing them up.',
-  'Mark it done in this app right away so nobody gives it twice.']},
- {ico:'💉', title:'Giving medicine through the g-tube', items:[
+  'Mark it done in this app right away so nobody gives it twice.',
+  'If a dose is missed or vomited, don’t double up — ask the team or pharmacist what to do.']},
+ {ico:'💉', title:'Giving any medicine through the g-tube', items:[
   'Flush the tube with water before and after each medicine (use the amount your team taught you).',
-  'Give one medicine at a time and flush between them — don’t mix medicines together in one syringe unless the team said it’s OK.',
+  'Give one medicine at a time and flush between them — don’t mix medicines in one syringe unless the team said it’s OK.',
   'Push slowly and gently. If you feel resistance, stop — don’t force it.',
   'If the tube seems blocked, try a gentle warm-water flush; if it stays blocked, call the team.',
   'Check the tube site for redness, leaking or swelling.']},
- {ico:'💨', title:'Nebulizer treatments', items:[
-  'Keep him upright or propped up, with the mask fitting snugly over nose and mouth.',
-  'Run it until the mist stops (usually 5–10 minutes).',
-  'Rinse and air-dry the cup and mask after each use; clean as the supply company instructs.',
-  'Albuterol can make his heart beat faster or make him a bit jittery for a short while — that’s common. Tell the team if it seems a lot.',
-  'Separate the scheduled albuterol from the as-needed albuterol in the log so you know the total given.']},
- {ico:'🫁', title:'Flovent inhaler (with spacer and mask)', items:[
-  'Shake the inhaler, attach it to the spacer, place the mask snugly on his face.',
-  'Press one puff, let him take about 5–6 breaths through the spacer, then repeat for the second puff.',
-  'Wipe his mouth/face afterward (or give a little water/feed if allowed) — steroid inhalers can cause thrush.',
-  'Count the puffs used so you know when a refill is needed.']},
- {ico:'🧴', title:'Creams, ointments and suppositories', items:[
-  'Clean and pat the skin dry before applying cream or ointment; use a thin layer.',
-  'For the glycerin suppository: cut as instructed (half), lubricate the tip, insert gently, and hold his bottom together for a minute.',
-  'Note in the log when you used an as-needed item and why.']},
- {ico:'⚠️', title:'Important to remember', items:[
-  'Do not stop clonidine, methadone, lorazepam or gabapentin suddenly — they are being weaned on a plan.',
-  'Hydrocortisone should not be skipped. Ask the team what to do if he is sick, vomiting or can’t keep a dose down (stress dosing).',
-  'Furosemide (Lasix) is a water pill — expect more wet diapers; it is given in the morning.',
-  'Iron can turn stool dark or black; that’s expected.',
-  'If a dose is missed or vomited, don’t double up — ask the team or pharmacist what to do.',
-  'If you’re unsure about anything, ask before giving it.']},
+ {ico:'🕗', title:'When several are due at once', items:[
+  '8 AM and 8 PM: breathing treatments usually go first — albuterol nebulizer, then Flovent inhaler — then the g-tube medicines. Confirm this order with the team.',
+  '6 AM, 2 PM and 10 PM: gabapentin and hydrocortisone are due together — give one, flush, then the other.',
+  'Use “Mark all done” on the Today tab only after every medicine at that time has actually been given.']},
  {ico:'📞', title:'When to call for help', items:[
-  'Call 911 for trouble breathing that doesn’t improve with his treatments, blue or gray color, very hard to wake, or a seizure.',
+  'Call 911 for trouble breathing that doesn’t improve with his treatments, blue or gray color, very hard to wake, slow or shallow breathing, or a seizure.',
   'Call the care team for fever, repeated vomiting, fewer wet diapers, unusual sleepiness or fussiness, or any dosing mistake.',
   'Keep the pharmacy and care team phone numbers saved in your phone.']}
 ];
+const MEDTIPS = [
+ {re:/albuterol/i, prn:false, tips:[
+  'Keep him upright or propped up, with the mask snug over nose and mouth.',
+  'Run the nebulizer until the mist stops (usually 5–10 minutes).',
+  'Can make his heart beat faster or make him jittery for a short while — common; tell the team if it seems a lot.',
+  'If both are due, give albuterol before the Flovent inhaler (confirm with the team).',
+  'Rinse and air-dry the cup and mask after each use.']},
+ {re:/albuterol/i, prn:true, tips:[
+  'Only for wheezing — this is a half dose (0.25 mL), different from his scheduled 0.5 mL dose. Double-check which vial/amount you draw up.',
+  'At least 4 hours apart. This app shows when the 4-hour gap ends.',
+  'He also gets scheduled albuterol every 6 hours — log as-needed doses so the team can see the total.',
+  'If he needs it often or it doesn’t help, call the team.']},
+ {re:/vitamin d|cholecalciferol/i, tips:[
+  'Small volume (1 mL) — make sure the full dose goes in, then flush.',
+  'Once a day at 8 AM.']},
+ {re:/clonidine/i, tips:[
+  'Part of his withdrawal plan — never stop it suddenly or skip doses.',
+  'Every 6 hours, around the clock (12 AM, 6 AM, 12 PM, 6 PM) — try to keep the timing steady.',
+  'Can cause sleepiness; tell the team if he is unusually sleepy, pale or floppy.',
+  'Very small dose (0.9 mL) — measure carefully.']},
+ {re:/ferrous|iron/i, tips:[
+  'Can turn stool dark green or black — that’s expected.',
+  'It’s sticky — flush the g-tube well afterward.',
+  'Can cause constipation; note it in the log if it happens.',
+  'Keep it out of reach — iron overdose is dangerous for children.']},
+ {re:/flovent|fluticasone/i, tips:[
+  'Shake the inhaler, attach it to the spacer and put the mask snugly on his face.',
+  'Press one puff, let him take about 5–6 breaths, then repeat for the second puff.',
+  'Give it after the albuterol nebulizer when both are due (confirm with the team).',
+  'Wipe his mouth and face afterward — steroid inhalers can cause thrush (white patches in the mouth).',
+  'It’s a controller medicine — it won’t stop wheezing in the moment. Keep track of puffs used for refills.']},
+ {re:/furosemide|lasix/i, tips:[
+  'A water pill — expect more wet diapers in the hours after the 8 AM dose.',
+  'Tell the team if he has very few wet diapers, a dry mouth or a sunken soft spot.']},
+ {re:/gabapentin|neurontin/i, tips:[
+  'Helps with irritability/nerve sensitivity — don’t stop suddenly.',
+  'Three times a day (6 AM, 2 PM, 10 PM), at the same times as hydrocortisone — give one, flush, then the other.',
+  'Can cause sleepiness.']},
+ {re:/hydrocortisone|cortef/i, tips:[
+  'Never skip this one — his body needs it for adrenal insufficiency.',
+  'It’s a suspension: shake well before drawing up 0.5 mL.',
+  'If he is sick, has a fever, is vomiting or can’t keep a dose down, call the team — he may need a higher “stress dose”.',
+  'Ask the team whether you should have an emergency letter or injection plan.',
+  'Every 8 hours: 6 AM, 2 PM, 10 PM.']},
+ {re:/lorazepam|ativan/i, tips:[
+  'Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.',
+  'Never stop suddenly.',
+  'Call 911 if he is very hard to wake or his breathing is slow or shallow.',
+  'Tell the team about withdrawal signs: very fussy, sweating, sneezing, poor feeding, loose stools, tremors.',
+  'Store it locked up and away from others.']},
+ {re:/methadone/i, tips:[
+  'Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.',
+  'Never stop suddenly or give extra.',
+  'Call 911 if he is very hard to wake or his breathing is slow or shallow.',
+  'Tell the team about withdrawal signs: very fussy, sweating, sneezing, poor feeding, loose stools, tremors.',
+  'Store it locked up and away from others.']},
+ {re:/melatonin/i, tips:[
+  'Given at bedtime (8 PM) — pair it with a calm, consistent bedtime routine.']},
+ {re:/1-2-3|cream/i, tips:[
+  'Clean the area and pat it dry, then apply a thin layer.',
+  'Note in the log when and where you used it.']},
+ {re:/cholestyramine|aquaphor/i, tips:[
+  'For the diaper area — clean gently, pat dry, then apply.',
+  'Change diapers promptly to protect the skin.']},
+ {re:/glycerin|suppository/i, tips:[
+  'He gets half a suppository — cut it as instructed.',
+  'Lubricate the tip, insert gently, and hold his bottom together for a minute.',
+  'No more than once a day. Log it so you know when it was last used.']},
+ {re:/simethicone|mylicon/i, tips:[
+  'For gas — shake well, 0.3 mL via g-tube.',
+  'At least 6 hours apart.']},
+ {re:/sodium chloride|saline|3%/i, tips:[
+  'For shortness of breath — 4 mL in the nebulizer, at least 4 hours apart.',
+  'It often makes him cough — that helps loosen mucus. Have suction ready if the team taught you.',
+  'Ask the team whether to give albuterol first.']}
+];
+function tipsFor(it){
+  const m = MEDTIPS.find(t => t.re.test(it.name) && (t.prn===undefined || t.prn===(it.mode==='prn')));
+  return m ? m.tips : [];
+}
 function renderNotes(){
   const meds = S.items.filter(i => i.mode!=='prn'), prn = S.items.filter(i => i.mode==='prn');
   const medRow = it => `<details class="list"><summary>${tile(it.cat)}<span class="rtext"><span class="name">${esc(it.name)}${it.active?'':' <span class="small muted">(paused)</span>'}</span>${it.use?`<span class="meta">${esc(it.use)}</span>`:''}</span></summary>
-    <div class="dbody">${it.details?`<div class="kv"><b>Dose</b> ${esc(it.details)}</div>`:''}<div class="kv"><b>When</b> ${esc(scheduleText(it))}</div>${it.use?`<div class="kv"><b>For</b> ${esc(it.use)}</div>`:''}</div></details>`;
-  let h = `<div class="card callout">A quick recap of everything on his list, plus general tips. Always follow the instructions from his care team and pharmacist — they come first.</div>`;
+    <div class="dbody">${it.details?`<div class="kv"><b>Dose</b> ${esc(it.details)}</div>`:''}<div class="kv"><b>When</b> ${esc(scheduleText(it))}</div>${it.use?`<div class="kv"><b>For</b> ${esc(it.use)}</div>`:''}${tipsFor(it).length?`<div class="kv" style="margin-top:8px"><b>Tips</b></div><ul>${tipsFor(it).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></details>`;
+  let h = `<div class="card callout">Tap any medicine to see its dose, timing and tips for giving it. Always follow the instructions from his care team and pharmacist — they come first.</div>`;
   if (S.items.length) {
     h += `<h2>His schedule at a glance</h2><div class="list">`;
     const times = [...new Set(meds.filter(i => i.active).flatMap(slotTimes))].sort();
@@ -594,7 +656,7 @@ function renderNotes(){
     if (meds.length) h += `<h2>Scheduled · ${meds.length}</h2>` + meds.map(medRow).join('');
     if (prn.length) h += `<h2>As needed · ${prn.length}</h2>` + prn.map(medRow).join('');
   }
-  h += `<h2>Tips for giving medicine</h2>` + TIPS.map(t => `<details class="list"><summary><span class="tile">${t.ico}</span><span class="name">${esc(t.title)}</span></summary><div class="dbody"><ul>${t.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
+  h += `<h2>General tips</h2>` + TIPS.map(t => `<details class="list"><summary><span class="tile">${t.ico}</span><span class="name">${esc(t.title)}</span></summary><div class="dbody"><ul>${t.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
   if (S.questions.length) {
     h += `<h2>Saved questions</h2><div class="list">`;
     S.questions.forEach((q,i) => h += `<div class="q ${q.done?'answered':''}"><input type="checkbox" data-act="qdone" data-i="${i}" ${q.done?'checked':''} aria-label="Answered"><span class="qt">${esc(q.text)}${q.answer?`<div class="small muted" style="margin-top:3px">↳ ${esc(q.answer)}</div>`:''}</span><button data-act="qans" data-i="${i}" aria-label="Add answer">✎</button><button data-act="qdel" data-i="${i}" aria-label="Delete">✕</button></div>`);
@@ -655,6 +717,7 @@ function slotDialog(s){
       ${it.details?`<div><span>Dose</span><span>${esc(it.details)}</span></div>`:''}
       ${it.use?`<div><span>For</span><span>${esc(it.use)}</span></div>`:''}
       ${it.mode?`<div><span>Schedule</span><span>${esc(scheduleText(it))}</span></div>`:''}
+      ${tipsFor(it).length?`<div style="display:block"><span>Tips</span><ul style="margin:6px 0 0;padding-left:18px;color:var(--ink2)">${tipsFor(it).map(x => `<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul></div>`:''}
       ${hist.length?`<div><span>Recent</span><span>${hist.map(x => esc(whenText(x.at))).join('<br>')}</span></div>`:''}
     </div>
     <div class="${isFeed?'grid2':''}"><label>Time done<input type="time" name="t" value="${t}" required></label>
@@ -694,8 +757,8 @@ function quickDialog(itemId){
   const sync = () => {
     const it = S.items.find(i => i.id===sel.value);
     wrap.style.display = it ? 'none' : '';
-    info.hidden = !it || !(it.details || it.use);
-    if (it) info.innerHTML = (it.details?`<div><span>Dose</span><span>${esc(it.details)}</span></div>`:'') + (it.use?`<div><span>For</span><span>${esc(it.use)}</span></div>`:'');
+    info.hidden = !it || !(it.details || it.use || tipsFor(it).length);
+    if (it) info.innerHTML = (it.details?`<div><span>Dose</span><span>${esc(it.details)}</span></div>`:'') + (it.use?`<div><span>For</span><span>${esc(it.use)}</span></div>`:'') + (tipsFor(it).length?`<div style="display:block"><span>Tips</span><ul style="margin:6px 0 0;padding-left:18px;color:var(--ink2)">${tipsFor(it).map(x => `<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul></div>`:'');
   };
   sel.onchange = sync; sync();
 }
