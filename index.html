@@ -29,7 +29,9 @@
   }
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html,body{overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body.locked{overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -570,9 +572,11 @@ function openDlg(html, onSubmit){
     if (r!==false) { dlg.close(); render(); if (typeof r==='string') flash([r]); }
   };
   dlg.showModal();
+  document.body.classList.add('locked');
   dlg.scrollTop = 0;
 }
 dlg.addEventListener('click', e => { if (e.target===dlg) dlg.close(); });
+dlg.addEventListener('close', () => document.body.classList.remove('locked'));
 
 function slotDialog(s){
   const e = s.entry, it = s.item, isFeed = it.cat==='feed';
@@ -687,7 +691,7 @@ function itemDialog(it, preset){
 
 /* ---------- actions ---------- */
 function flash(keys){
-  if (navigator.vibrate) try { navigator.vibrate(12); } catch(e){}
+  if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(12); } catch(e){}
   for (const k of keys) { const el = document.querySelector('[data-key="'+CSS.escape(k)+'"]'); if (el) el.classList.add('just'); }
 }
 function markDone(s){ setEntry(viewDate, {itemId:s.item.id, name:s.item.name, cat:s.item.cat, slot:s.time, status:'done', at:Date.now(), amount:'', note:''}); }
@@ -793,6 +797,8 @@ function tick(){
       remind('Care due: '+due.map(s => s.item.name).join(', '), due.map(s => fmtT(s.time)+' · '+s.item.name+(s.item.details?' — '+s.item.details:'')).join('\n'));
     }
   }
+  if (tick.day && tick.day!==td && viewDate===tick.day) viewDate = td;
+  tick.day = td;
   if (tab==='today' && !dlg.open && tick.last!==nowHHMM()) render();
   tick.last = nowHHMM();
 }
