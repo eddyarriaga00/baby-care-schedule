@@ -247,7 +247,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.8'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-09.9'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -563,6 +563,23 @@ const TIPS = [
   'Keep the pharmacy and care team phone numbers saved in your phone.']}
 ];
 const MEDTIPS = [
+ {re:/bolus/i, use:'Nutrition', tips:[
+  'His bolus feeds are at 8 AM, 11 AM, 2 PM and 5 PM.',
+  'Keep him upright or with his head raised during the feed and for about 30 minutes after.',
+  'Flush the g-tube before and after, and run the feed over the time his plan says — not faster.',
+  'Vent or burp the g-tube if his team showed you how and he seems gassy or uncomfortable.',
+  'Stop and call the team if he vomits a lot, has a swollen hard belly, or seems in pain.',
+  'Enter the amount given (mL) when you check it off so the daily total adds up on the Log tab.']},
+ {re:/start continuous/i, use:'Nutrition', tips:[
+  'Overnight continuous feed runs 8 PM – 8 AM on the pump.',
+  'Double-check the pump rate against his plan every time you start it.',
+  'Keep his head raised while the feed is running.',
+  'Check the connection and tube placement before starting, and check on the pump during the night.',
+  'Only hang as much formula as his plan allows at one time, and change the bag/tubing as instructed.']},
+ {re:/stop continuous/i, use:'Nutrition', tips:[
+  'At 8 AM, stop the pump and note the total volume given (mL) when you check this off.',
+  'Flush the g-tube after disconnecting.',
+  'His first bolus feed is also at 8 AM — check his plan for whether it starts right away.']},
  {re:/albuterol/i, prn:false, use:'Breathing treatment', tips:[
   'Keep him upright or propped up, with the mask snug over nose and mouth.',
   'Run the nebulizer until the mist stops (usually 5–10 minutes).',
@@ -878,7 +895,12 @@ document.addEventListener('change', async ev => {
     try {
       const data = JSON.parse(await el.files[0].text());
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
-      if (confirm('Replace everything on this device with the backup ('+data.items.length+' care items)?')) { localStorage.setItem(KEY, JSON.stringify(data)); S = load(); fillUses(); tab = 'today'; render(true); }
+      const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
+      if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
+        S.items.push(...fresh); save(); fillUses(); tab = 'today'; render(true);
+      } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); fillUses(); tab = 'today'; render(true);
+      }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
   }
