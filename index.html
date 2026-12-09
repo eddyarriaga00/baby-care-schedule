@@ -247,7 +247,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.11'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-09.12'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -571,7 +571,7 @@ const MEDTIPS = [
   'Stop and call the team if he vomits a lot, has a swollen hard belly, or seems in pain.',
   'Enter the amount given (mL) when you check it off so the daily total adds up on the Log tab.']},
  {re:/start continuous/i, use:'Nutrition', tips:[
-  'Overnight continuous feed runs 8 PM – 8 AM on the pump.',
+  'Overnight continuous feed runs 10 PM – 6 AM on the pump at 50 mL/hr (400 mL). Swap in fresh formula at 2 AM — it is only good for 4 hours.',
   'Double-check the pump rate against his plan every time you start it.',
   'Keep his head raised while the feed is running.',
   'Check the connection and tube placement before starting, and check on the pump during the night.',
@@ -658,6 +658,11 @@ const MEDTIPS = [
 function medInfo(it){ return MEDTIPS.find(t => t.re.test(it.name||'') && (t.prn===undefined || t.prn===(it.mode==='prn'))); }
 function tipsFor(it){ const m = medInfo(it); return m ? m.tips : []; }
 // fill in "what it's for" on items loaded from an older backup that didn't have it
+function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
+  const c = f(/start continuous/i); if (c) { c.times = ['22:00']; c.start = '22:00'; c.details = '50 mL/hr for 8 hours (400 mL total) — hang only 4 hours (200 mL) of formula at a time'; }
+  const e = f(/stop continuous/i); if (e) { e.times = ['06:00']; e.start = '06:00'; e.details = 'End the overnight pump feed — should total about 400 mL'; }
+  const r = f(/fresh formula/i); if (r) { r.times = ['02:00']; r.start = '02:00'; r.details = 'Formula is only good for 4 hours — dump what is left, rinse the bag, hang 200 mL fresh'; }
+  S.settings.feedFix2 = true; save(); }
 function fixFeeds(){ if (S.settings.feedFix1) return; const f = re => S.items.find(i => re.test(i.name||''));
   const b = f(/bolus/i); if (b) b.details = '135 mL over 90 minutes';
   const c = f(/start continuous/i); if (c) c.details = 'Pump rate 50 mL/hr — hang only 4 hours of formula at a time';
@@ -904,9 +909,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -976,7 +981,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkUpdate(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 5*60*1000);
-S = load(); fillUses(); fixWeans(); fixFeeds(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 checkUpdate();
