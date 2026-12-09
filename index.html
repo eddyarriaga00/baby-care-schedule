@@ -247,7 +247,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.9'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-09.10'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -658,6 +658,8 @@ const MEDTIPS = [
 function medInfo(it){ return MEDTIPS.find(t => t.re.test(it.name||'') && (t.prn===undefined || t.prn===(it.mode==='prn'))); }
 function tipsFor(it){ const m = medInfo(it); return m ? m.tips : []; }
 // fill in "what it's for" on items loaded from an older backup that didn't have it
+function fixWeans(){ if (S.settings.weanFix1) return; const set = (re,times) => { const it = S.items.find(i => re.test(i.name||'') && i.mode!=='prn'); if (it && !it.active) { it.active = true; it.mode = 'times'; it.times = times; it.details = 'Dose per his wean plan (it changes as he weans)'; } };
+  set(/lorazepam|ativan/i, ['08:00','20:00']); set(/methadone/i, ['00:00','06:00','12:00','18:00']); S.settings.weanFix1 = true; save(); }
 function fillUses(){ let ch = false; for (const it of S.items) { const m = medInfo(it); if (!it.use && m && m.use) { it.use = m.use; ch = true; } } if (ch) save(); }
 function renderNotes(){
   const meds = S.items.filter(i => i.mode!=='prn'), prn = S.items.filter(i => i.mode==='prn');
@@ -897,9 +899,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); fillUses(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -969,7 +971,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkUpdate(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 5*60*1000);
-S = load(); fillUses(); viewDate = today();
+S = load(); fillUses(); fixWeans(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 checkUpdate();
