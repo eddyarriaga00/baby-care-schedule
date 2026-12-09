@@ -247,7 +247,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.7'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-09.8'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -563,85 +563,85 @@ const TIPS = [
   'Keep the pharmacy and care team phone numbers saved in your phone.']}
 ];
 const MEDTIPS = [
- {re:/albuterol/i, prn:false, tips:[
+ {re:/albuterol/i, prn:false, use:'Breathing treatment', tips:[
   'Keep him upright or propped up, with the mask snug over nose and mouth.',
   'Run the nebulizer until the mist stops (usually 5–10 minutes).',
   'Can make his heart beat faster or make him jittery for a short while — common; tell the team if it seems a lot.',
   'If both are due, give albuterol before the Flovent inhaler (confirm with the team).',
   'Rinse and air-dry the cup and mask after each use.']},
- {re:/albuterol/i, prn:true, tips:[
+ {re:/albuterol/i, prn:true, use:'Breathing treatment', tips:[
   'Only for wheezing — this is a half dose (0.25 mL), different from his scheduled 0.5 mL dose. Double-check which vial/amount you draw up.',
   'At least 4 hours apart. This app shows when the 4-hour gap ends.',
   'He also gets scheduled albuterol every 6 hours — log as-needed doses so the team can see the total.',
   'If he needs it often or it doesn’t help, call the team.']},
- {re:/vitamin d|cholecalciferol/i, tips:[
+ {re:/vitamin d|cholecalciferol/i, use:'Supplement', tips:[
   'Small volume (1 mL) — make sure the full dose goes in, then flush.',
   'Once a day at 8 AM.']},
- {re:/clonidine/i, tips:[
+ {re:/clonidine/i, use:'Iatrogenic withdrawal', tips:[
   'Part of his withdrawal plan — never stop it suddenly or skip doses.',
   'Every 6 hours, around the clock (12 AM, 6 AM, 12 PM, 6 PM) — try to keep the timing steady.',
   'Can cause sleepiness; tell the team if he is unusually sleepy, pale or floppy.',
   'Very small dose (0.9 mL) — measure carefully.']},
- {re:/ferrous|iron/i, tips:[
+ {re:/ferrous|iron/i, use:'Supplement', tips:[
   'Can turn stool dark green or black — that’s expected.',
   'It’s sticky — flush the g-tube well afterward.',
   'Can cause constipation; note it in the log if it happens.',
   'Keep it out of reach — iron overdose is dangerous for children.']},
- {re:/flovent|fluticasone/i, tips:[
+ {re:/flovent|fluticasone/i, use:'Breathing treatment', tips:[
   'Shake the inhaler, attach it to the spacer and put the mask snugly on his face.',
   'Press one puff, let him take about 5–6 breaths, then repeat for the second puff.',
   'Give it after the albuterol nebulizer when both are due (confirm with the team).',
   'Wipe his mouth and face afterward — steroid inhalers can cause thrush (white patches in the mouth).',
   'It’s a controller medicine — it won’t stop wheezing in the moment. Keep track of puffs used for refills.']},
- {re:/furosemide|lasix/i, tips:[
+ {re:/furosemide|lasix/i, use:'Fluid balance', tips:[
   'A water pill — expect more wet diapers in the hours after the 8 AM dose.',
   'Tell the team if he has very few wet diapers, a dry mouth or a sunken soft spot.']},
- {re:/gabapentin|neurontin/i, tips:[
+ {re:/gabapentin|neurontin/i, use:'Neuroirritability', tips:[
   'Helps with irritability/nerve sensitivity — don’t stop suddenly.',
   'Three times a day (6 AM, 2 PM, 10 PM), at the same times as hydrocortisone — give one, flush, then the other.',
   'Can cause sleepiness.']},
- {re:/hydrocortisone|cortef/i, tips:[
+ {re:/hydrocortisone|cortef/i, use:'Adrenal insufficiency', tips:[
   'Never skip this one — his body needs it for adrenal insufficiency.',
   'It’s a suspension: shake well before drawing up 0.5 mL.',
   'If he is sick, has a fever, is vomiting or can’t keep a dose down, call the team — he may need a higher “stress dose”.',
   'Ask the team whether you should have an emergency letter or injection plan.',
   'Every 8 hours: 6 AM, 2 PM, 10 PM.']},
- {re:/lorazepam|ativan/i, tips:[
+ {re:/lorazepam|ativan/i, use:'Iatrogenic withdrawal', tips:[
   'Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.',
   'Never stop suddenly.',
   'Call 911 if he is very hard to wake or his breathing is slow or shallow.',
   'Tell the team about withdrawal signs: very fussy, sweating, sneezing, poor feeding, loose stools, tremors.',
   'Store it locked up and away from others.']},
- {re:/methadone/i, tips:[
+ {re:/methadone/i, use:'Iatrogenic withdrawal', tips:[
   'Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.',
   'Never stop suddenly or give extra.',
   'Call 911 if he is very hard to wake or his breathing is slow or shallow.',
   'Tell the team about withdrawal signs: very fussy, sweating, sneezing, poor feeding, loose stools, tremors.',
   'Store it locked up and away from others.']},
- {re:/melatonin/i, tips:[
+ {re:/melatonin/i, use:'Insomnia', tips:[
   'Given at bedtime (8 PM) — pair it with a calm, consistent bedtime routine.']},
- {re:/1-2-3|cream/i, tips:[
+ {re:/1-2-3|cream/i, use:'Skin irritation', tips:[
   'Clean the area and pat it dry, then apply a thin layer.',
   'Note in the log when and where you used it.']},
- {re:/cholestyramine|aquaphor/i, tips:[
+ {re:/cholestyramine|aquaphor/i, use:'Skin irritation', tips:[
   'For the diaper area — clean gently, pat dry, then apply.',
   'Change diapers promptly to protect the skin.']},
- {re:/glycerin|suppository/i, tips:[
+ {re:/glycerin|suppository/i, use:'Constipation', tips:[
   'He gets half a suppository — cut it as instructed.',
   'Lubricate the tip, insert gently, and hold his bottom together for a minute.',
   'No more than once a day. Log it so you know when it was last used.']},
- {re:/simethicone|mylicon/i, tips:[
+ {re:/simethicone|mylicon/i, use:'Gas retention', tips:[
   'For gas — shake well, 0.3 mL via g-tube.',
   'At least 6 hours apart.']},
- {re:/sodium chloride|saline|3%/i, tips:[
+ {re:/sodium chloride|saline|3%/i, use:'Breathing treatment', tips:[
   'For shortness of breath — 4 mL in the nebulizer, at least 4 hours apart.',
   'It often makes him cough — that helps loosen mucus. Have suction ready if the team taught you.',
   'Ask the team whether to give albuterol first.']}
 ];
-function tipsFor(it){
-  const m = MEDTIPS.find(t => t.re.test(it.name) && (t.prn===undefined || t.prn===(it.mode==='prn')));
-  return m ? m.tips : [];
-}
+function medInfo(it){ return MEDTIPS.find(t => t.re.test(it.name||'') && (t.prn===undefined || t.prn===(it.mode==='prn'))); }
+function tipsFor(it){ const m = medInfo(it); return m ? m.tips : []; }
+// fill in "what it's for" on items loaded from an older backup that didn't have it
+function fillUses(){ let ch = false; for (const it of S.items) { const m = medInfo(it); if (!it.use && m && m.use) { it.use = m.use; ch = true; } } if (ch) save(); }
 function renderNotes(){
   const meds = S.items.filter(i => i.mode!=='prn'), prn = S.items.filter(i => i.mode==='prn');
   const medRow = it => `<details class="list"><summary>${tile(it.cat)}<span class="rtext"><span class="name">${esc(it.name)}${it.active?'':' <span class="small muted">(paused)</span>'}</span>${it.use?`<span class="meta">${esc(it.use)}</span>`:''}</span></summary>
@@ -878,7 +878,7 @@ document.addEventListener('change', async ev => {
     try {
       const data = JSON.parse(await el.files[0].text());
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
-      if (confirm('Replace everything on this device with the backup ('+data.items.length+' care items)?')) { localStorage.setItem(KEY, JSON.stringify(data)); S = load(); tab = 'today'; render(true); }
+      if (confirm('Replace everything on this device with the backup ('+data.items.length+' care items)?')) { localStorage.setItem(KEY, JSON.stringify(data)); S = load(); fillUses(); tab = 'today'; render(true); }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
   }
@@ -947,7 +947,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkUpdate(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 5*60*1000);
-S = load(); viewDate = today();
+S = load(); fillUses(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 checkUpdate();
