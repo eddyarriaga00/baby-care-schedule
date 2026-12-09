@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f6f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Care Schedule">
+<title>Baby Care Schedule</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{
+  --bg:#f3f6f8; --card:#ffffff; --ink:#1c2a33; --muted:#647883; --line:#dbe3e8;
+  --brand:#3f6f8f; --brand-ink:#ffffff; --soft:#e6eef3;
+  --ok:#2f8a5b; --ok-bg:#e3f4ea; --late:#b8432f; --late-bg:#fbe7e2; --due:#a56a00; --due-bg:#fdf1d6;
+  --shadow:0 1px 2px rgba(20,40,55,.06),0 4px 14px rgba(20,40,55,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f161b; --card:#18222a; --ink:#e6edf1; --muted:#8fa2ad; --line:#2a3842;
+    --brand:#6fa8cc; --brand-ink:#0c1419; --soft:#1f2c35;
+    --ok:#5fc48e; --ok-bg:#16301f; --late:#f08a76; --late-bg:#3a1c16; --due:#f0bd55; --due-bg:#3a2c0e;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:720px;margin:0 auto}
+header h1{font-size:18px;margin:0;font-weight:650}
+header .clock{font-variant-numeric:tabular-nums;font-size:15px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:14px 14px 0}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);padding:14px;margin-bottom:12px}
+.muted{color:var(--muted)} .small{font-size:13px}
+h2{font-size:15px;margin:18px 2px 8px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.danger{color:var(--late);border-color:var(--late)}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.block{width:100%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datenav .label{flex:1;text-align:center;font-weight:650}
+.progress{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:8px}
+.progress>i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+.next{border-left:5px solid var(--brand)}
+.next .big{font-size:20px;font-weight:700;margin:2px 0}
+.slot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;box-shadow:var(--shadow)}
+.slot .time{width:74px;flex:none;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.slot .body{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left}
+.slot .name{font-weight:650;display:block}
+.slot .sub{font-size:13px;color:var(--muted);display:block;overflow-wrap:anywhere}
+.slot .check{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:22px;line-height:1;color:transparent}
+.slot.done{background:var(--ok-bg);border-color:transparent;box-shadow:none}
+.slot.done .check{background:var(--ok);border-color:var(--ok);color:#fff}
+.slot.done .name{text-decoration:line-through;text-decoration-color:var(--muted)}
+.slot.skipped{opacity:.6;box-shadow:none}
+.slot.skipped .check{color:var(--muted);font-size:16px}
+.slot.late{background:var(--late-bg);border-color:var(--late)}
+.slot.late .time{color:var(--late)}
+.slot.due{background:var(--due-bg);border-color:var(--due)}
+.slot.due .time{color:var(--due)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;text-transform:uppercase;letter-spacing:.03em}
+.tag.late{background:var(--late);color:#fff} .tag.due{background:var(--due);color:#fff}
+.nowline{display:flex;align-items:center;gap:8px;color:var(--brand);font-size:12px;font-weight:700;margin:4px 0 10px}
+.nowline:before,.nowline:after{content:"";flex:1;height:2px;background:var(--brand);opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;max-width:180px;background:none;border:0;padding:10px 4px 8px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px;line-height:1}
+nav button.on{color:var(--brand)}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(8,16,22,.55)}
+dialog form{padding:18px;display:flex;flex-direction:column;gap:12px}
+dialog h3{margin:0;font-size:18px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 12px;font-size:14px;font-weight:600;min-height:40px}
+.item{display:flex;align-items:center;gap:12px}
+.item .ico{font-size:24px;width:34px;text-align:center;flex:none}
+.item .body{flex:1;min-width:0}
+.item.off{opacity:.5}
+.logrow{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.logrow:last-child{border-bottom:0}
+.logrow .time{width:74px;flex:none;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+.q{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;margin-top:1px}
+.q.answered span{text-decoration:line-through;color:var(--muted)}
+.q span{flex:1;overflow-wrap:anywhere}
+.q button{background:none;border:0;color:var(--muted);font-size:18px;padding:0 6px}
+.switch{flex-direction:row;align-items:center;justify-content:space-between;font-size:15px;color:var(--ink);font-weight:500;gap:12px}
+.switch input{width:26px;height:26px;min-height:0;flex:none}
+.empty{text-align:center;padding:28px 14px}
+.empty .ico{font-size:40px}
+.printonly{display:none}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  header,nav,.noprint,dialog{display:none!important}
+  .printonly{display:block}
+  .slot,.card{box-shadow:none;border:1px solid #999;background:#fff!important;break-inside:avoid}
+  .slot .check{border:2px solid #000;border-radius:4px;width:26px;height:26px}
+}
+</style>
+</head>
+<body>
+<header><div class="row"><h1 id="title">Baby Care Schedule</h1><div class="clock" id="clock"></div></div></header>
+<main id="main"></main>
+<nav class="noprint">
+  <button data-tab="today"><span>🗓️</span>Today</button>
+  <button data-tab="setup"><span>🧸</span>Care items</button>
+  <button data-tab="log"><span>📋</span>Log</button>
+  <button data-tab="notes"><span>❓</span>Questions</button>
+  <button data-tab="settings"><span>⚙️</span>Settings</button>
+</nav>
+<dialog id="dlg"></dialog>
+
+<script>
+'use strict';
+const KEY = 'nicu-care-v1';
+const CATS = {
+  med:   {label:'Medicine',            ico:'💊'},
+  feed:  {label:'Feeding',             ico:'🍼'},
+  cpt:   {label:'Chest PT',            ico:'🫁'},
+  resp:  {label:'Breathing treatment', ico:'💨'},
+  care:  {label:'Diaper / skin care',  ico:'🧷'},
+  vital: {label:'Temp / vitals',       ico:'🌡️'},
+  equip: {label:'Equipment check',     ico:'🔌'},
+  other: {label:'Other',               ico:'📝'}
+};
+const PRESETS = [
+  {name:'Feeding', cat:'feed', mode:'interval', start:'08:00', every:3},
+  {name:'Chest PT', cat:'cpt', mode:'times', times:['08:00','14:00','20:00']},
+  {name:'Medicine', cat:'med', mode:'times', times:['08:00','20:00']},
+  {name:'Breathing treatment', cat:'resp', mode:'interval', start:'08:00', every:6},
+  {name:'Diaper change', cat:'care', mode:'interval', start:'08:00', every:3},
+  {name:'Temperature', cat:'vital', mode:'interval', start:'08:00', every:6}
+];
+
+/* ---------- state ---------- */
+let S, viewDate, tab = 'today';
+const notified = new Set(JSON.parse(sessionStorage.getItem('notified') || '[]'));
+
+function load(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){}
+  return Object.assign({items:[], log:{}, questions:[], settings:{}}, s,
+    {settings:Object.assign({baby:'', remind:false, sound:true, lead:0}, s.settings)});
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ---------- helpers ---------- */
+const $ = (q, el=document) => el.querySelector(q);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+function dkey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function dparse(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); }
+function shiftDay(k, n){ const d = dparse(k); d.setDate(d.getDate()+n); return dkey(d); }
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const hhmm = min => pad(Math.floor(min/60)%24)+':'+pad(min%60);
+function fmtT(t){ const m = toMin(t), h = Math.floor(m/60); return ((h+11)%12+1)+':'+pad(m%60)+(h<12?' AM':' PM'); }
+const fmtTs = ts => { const d = new Date(ts); return fmtT(pad(d.getHours())+':'+pad(d.getMinutes())); };
+const nowMin = () => { const d = new Date(); return d.getHours()*60+d.getMinutes(); };
+const nowHHMM = () => hhmm(nowMin());
+function fmtDate(k){
+  const t = dkey(new Date());
+  const base = dparse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  return k===t ? 'Today · '+base : k===shiftDay(t,-1) ? 'Yesterday · '+base : k===shiftDay(t,1) ? 'Tomorrow · '+base : base;
+}
+function dur(mins){ mins = Math.abs(Math.round(mins)); const h = Math.floor(mins/60), m = mins%60; return h ? h+'h'+(m?' '+m+'m':'') : m+'m'; }
+
+function slotTimes(it){
+  if (it.mode==='prn') return [];
+  if (it.mode==='times') return [...new Set(it.times||[])].sort();
+  const out = [], every = Math.max(0.5, Number(it.every)||3)*60, start = toMin(it.start||'08:00');
+  for (let m=0; m<1440; m+=every) out.push(hhmm(Math.round(start+m)%1440));
+  return [...new Set(out)].sort();
+}
+function scheduleText(it){
+  if (it.mode==='prn') return 'As needed';
+  if (it.mode==='interval') return 'Every '+it.every+'h from '+fmtT(it.start);
+  return slotTimes(it).map(fmtT).join(', ');
+}
+function daySlots(date){
+  const entries = S.log[date] || [];
+  const slots = [];
+  for (const it of S.items) {
+    if (!it.active) continue;
+    for (const t of slotTimes(it))
+      slots.push({item:it, time:t, entry:entries.find(e => e.itemId===it.id && e.slot===t)});
+  }
+  // keep logged slots visible even if the item was later changed, paused or removed
+  for (const e of entries) {
+    if (!e.slot || slots.some(s => s.entry===e)) continue;
+    slots.push({item:{id:e.itemId, name:e.name, cat:e.cat, details:''}, time:e.slot, entry:e});
+  }
+  return slots.sort((a,b) => a.time.localeCompare(b.time) || a.item.name.localeCompare(b.item.name));
+}
+function slotState(s, date){
+  if (s.entry) return s.entry.status;
+  const today = dkey(new Date());
+  if (date < today) return 'late';
+  if (date > today) return 'upcoming';
+  const diff = toMin(s.time) - nowMin();
+  return diff < -15 ? 'late' : diff <= 10 ? 'due' : 'upcoming';
+}
+function lastGiven(itemId){
+  let best = 0;
+  for (const k of [dkey(new Date()), shiftDay(dkey(new Date()),-1)])
+    for (const e of S.log[k]||[]) if (e.itemId===itemId && e.status==='done' && e.at>best) best = e.at;
+  return best;
+}
+function setEntry(date, patch, existing){
+  const list = S.log[date] || (S.log[date] = []);
+  if (existing) Object.assign(existing, patch); else list.push(Object.assign({id:uid()}, patch));
+  save();
+}
+function removeEntry(date, entry){
+  S.log[date] = (S.log[date]||[]).filter(e => e!==entry);
+  if (!S.log[date].length) delete S.log[date];
+  save();
+}
+function atFor(date, t){ const d = dparse(date); d.setHours(0, toMin(t), 0, 0); return d.getTime(); }
+
+/* ---------- rendering ---------- */
+function render(){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab===tab));
+  $('#title').textContent = S.settings.baby ? S.settings.baby+'’s Care Schedule' : 'Baby Care Schedule';
+  ({today:renderToday, setup:renderSetup, log:renderLog, notes:renderNotes, settings:renderSettings})[tab]();
+}
+function dateNav(){
+  return `<div class="datenav noprint">
+    <button class="btn sm" data-act="day" data-n="-1" aria-label="Previous day">‹</button>
+    <div class="label">${esc(fmtDate(viewDate))}</div>
+    <button class="btn sm" data-act="day" data-n="1" aria-label="Next day">›</button>
+    ${viewDate!==dkey(new Date()) ? '<button class="btn sm" data-act="day" data-n="0">Today</button>' : ''}
+  </div>`;
+}
+function renderToday(){
+  const main = $('#main');
+  if (!S.items.length) {
+    main.innerHTML = `<div class="card empty"><div class="ico">👶</div>
+      <h3>Let’s set up the schedule</h3>
+      <p class="muted">Add each thing you’ll be doing during your rooming-in stay — medicines, feeds, chest PT, breathing treatments. Use the times and doses the care team gave you.</p>
+      <button class="btn primary" data-act="goto" data-tab="setup">Add care items</button></div>`;
+    return;
+  }
+  const isToday = viewDate===dkey(new Date());
+  const slots = daySlots(viewDate);
+  const done = slots.filter(s => s.entry).length;
+  const pct = slots.length ? Math.round(done/slots.length*100) : 0;
+  let h = `<div class="printonly"><h2>${esc($('#title').textContent)} — ${esc(fmtDate(viewDate))}</h2></div>` + dateNav();
+  h += `<div class="card noprint"><div style="display:flex;justify-content:space-between"><b>${done} of ${slots.length} done</b><span class="muted">${pct}%</span></div>
+        <div class="progress"><i style="width:${pct}%"></i></div></div>`;
+
+  if (isToday) {
+    const open = slots.filter(s => !s.entry);
+    const late = open.filter(s => slotState(s, viewDate)==='late');
+    const next = open.find(s => slotState(s, viewDate)!=='late');
+    if (late.length) h += `<div class="card noprint" style="border-color:var(--late);background:var(--late-bg)"><b>${late.length} overdue</b> <span class="small">— ${late.map(s => esc(s.item.name)+' ('+fmtT(s.time)+')').join(', ')}</span></div>`;
+    if (next) {
+      const diff = toMin(next.time) - nowMin();
+      const same = open.filter(s => s.time===next.time);
+      h += `<div class="card next noprint"><div class="small muted">NEXT UP · ${fmtT(next.time)}</div>
+        <div class="big">${same.map(s => CATS[s.item.cat].ico+' '+esc(s.item.name)).join(' &nbsp;+&nbsp; ')}</div>
+        <div class="muted">${diff<=0 ? 'Due now' : 'in '+dur(diff)}</div></div>`;
+    } else if (!late.length && slots.length) {
+      h += `<div class="card next noprint"><div class="big">🎉 All done for today</div></div>`;
+    }
+  }
+
+  let nowShown = !isToday;
+  for (let i=0; i<slots.length; i++) {
+    const s = slots[i], st = slotState(s, viewDate);
+    if (!nowShown && toMin(s.time) > nowMin()) { h += `<div class="nowline noprint">NOW · ${fmtT(nowHHMM())}</div>`; nowShown = true; }
+    const e = s.entry;
+    let sub = s.item.details || '';
+    if (e) {
+      const bits = [e.status==='done' ? 'Done '+fmtTs(e.at) : 'Skipped'];
+      if (e.amount) bits.push(e.amount+' mL');
+      if (e.note) bits.push(e.note);
+      sub = bits.join(' · ');
+    }
+    h += `<div class="slot ${st}">
+      <div class="time">${fmtT(s.time)}</div>
+      <button class="body" data-act="edit" data-i="${i}">
+        <span class="name">${CATS[s.item.cat].ico} ${esc(s.item.name)}${st==='late'?'<span class="tag late noprint">overdue</span>':st==='due'?'<span class="tag due noprint">due</span>':''}</span>
+        <span class="sub">${esc(sub)}</span>
+      </button>
+      <button class="check" data-act="check" data-i="${i}" aria-label="${e?'Undo':'Mark done'} ${esc(s.item.name)} ${fmtT(s.time)}">${e&&e.status==='skipped'?'skip':'✓'}</button>
+    </div>`;
+  }
+  if (!nowShown && slots.length) h += `<div class="nowline noprint">NOW · ${fmtT(nowHHMM())}</div>`;
+
+  const prn = S.items.filter(it => it.active && it.mode==='prn');
+  if (prn.length) {
+    h += `<h2 class="noprint">As needed</h2>`;
+    for (const it of prn) {
+      const lg = lastGiven(it.id);
+      h += `<div class="slot noprint"><div class="body"><span class="name">${CATS[it.cat].ico} ${esc(it.name)}</span>
+        <span class="sub">${esc(it.details||'')}${it.details?' · ':''}${lg ? 'Last: '+fmtTs(lg)+' ('+dur((Date.now()-lg)/60000)+' ago)' : 'Not given in the last 2 days'}</span></div>
+        <button class="btn sm" data-act="quick" data-id="${it.id}">Log</button></div>`;
+    }
+  }
+  const extras = (S.log[viewDate]||[]).filter(e => !e.slot);
+  if (extras.length) {
+    h += `<h2>Also logged</h2><div class="card">`;
+    for (const e of extras.sort((a,b)=>a.at-b.at))
+      h += `<div class="logrow"><div class="time">${fmtTs(e.at)}</div><div>${CATS[e.cat].ico} <b>${esc(e.name)}</b>${e.amount?' · '+esc(e.amount)+' mL':''}${e.note?'<div class="small muted">'+esc(e.note)+'</div>':''}</div></div>`;
+    h += `</div>`;
+  }
+  h += `<div class="btnrow noprint" style="margin-top:14px"><button class="btn" data-act="quick">＋ Log something else</button><button class="btn" data-act="print">🖨️ Print this day</button></div>`;
+  main.innerHTML = h;
+  main._slots = slots;
+}
+
+function renderSetup(){
+  let h = `<h2>Care items</h2>`;
+  if (!S.items.length) h += `<p class="muted">Nothing yet. Start from a quick template below, then change the name, times and dose to match what the care team told you.</p>`;
+  for (const it of S.items)
+    h += `<div class="card item ${it.active?'':'off'}"><div class="ico">${CATS[it.cat].ico}</div>
+      <div class="body"><b>${esc(it.name)}</b>${it.active?'':' <span class="small muted">(paused)</span>'}
+        <div class="small muted">${esc(scheduleText(it))}</div>
+        ${it.details?`<div class="small">${esc(it.details)}</div>`:''}</div>
+      <button class="btn sm" data-act="item" data-id="${it.id}">Edit</button></div>`;
+  h += `<button class="btn primary block" data-act="item">＋ Add a care item</button>
+    <h2>Quick templates</h2><div class="chips">` +
+    PRESETS.map((p,i) => `<button class="chip" data-act="preset" data-i="${i}">${CATS[p.cat].ico} ${esc(p.name)}</button>`).join('') +
+    `</div><p class="small muted" style="margin-top:14px">Templates only fill in example times — no doses. Always enter the exact dose, amount and timing from your baby’s discharge orders.</p>`;
+  $('#main').innerHTML = h;
+}
+
+function renderLog(){
+  const entries = (S.log[viewDate]||[]).slice().sort((a,b) => (a.at||0)-(b.at||0));
+  const feeds = entries.filter(e => e.cat==='feed' && e.status==='done');
+  const total = feeds.reduce((n,e) => n + (parseFloat(e.amount)||0), 0);
+  let h = dateNav();
+  h += `<div class="card"><b>${entries.filter(e=>e.status==='done').length}</b> done · <b>${entries.filter(e=>e.status==='skipped').length}</b> skipped`
+     + (feeds.length ? `<br>🍼 <b>${feeds.length}</b> feeds${total?' · <b>'+total+' mL</b> total':''}` : '') + `</div>`;
+  if (!entries.length) h += `<p class="muted" style="text-align:center">Nothing logged for this day.</p>`;
+  else {
+    h += `<div class="card">`;
+    for (const e of entries) {
+      let late = '';
+      if (e.slot && e.status==='done') { const d = Math.round((e.at - atFor(viewDate, e.slot))/60000); if (Math.abs(d)>=15) late = ' · '+dur(d)+(d>0?' late':' early'); }
+      h += `<div class="logrow"><div class="time">${e.status==='done'?fmtTs(e.at):'—'}</div><div>${CATS[e.cat].ico} <b>${esc(e.name)}</b>
+        <div class="small muted">${e.status==='skipped'?'Skipped':'Done'}${e.slot?' · scheduled '+fmtT(e.slot):' · unscheduled'}${late}${e.amount?' · '+esc(e.amount)+' mL':''}</div>
+        ${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="btnrow"><button class="btn" data-act="csv">⬇️ Download full log (CSV)</button></div>`;
+  $('#main').innerHTML = h;
+}
+
+function renderNotes(){
+  let h = `<h2>Questions for the care team</h2>
+    <p class="small muted">Jot things down as they come up so you can ask at rounds or before discharge.</p>
+    <form class="card" data-form="q" style="display:flex;gap:8px"><input name="q" placeholder="Type a question…" autocomplete="off" required><button class="btn primary">Add</button></form>`;
+  if (S.questions.length) {
+    h += `<div class="card">`;
+    S.questions.forEach((q,i) => h += `<div class="q ${q.done?'answered':''}"><input type="checkbox" data-act="qdone" data-i="${i}" ${q.done?'checked':''} aria-label="Answered"><span>${esc(q.text)}${q.answer?`<div class="small muted">↳ ${esc(q.answer)}</div>`:''}</span><button data-act="qans" data-i="${i}" aria-label="Add answer">✎</button><button data-act="qdel" data-i="${i}" aria-label="Delete">✕</button></div>`);
+    h += `</div>`;
+  }
+  $('#main').innerHTML = h;
+}
+
+function renderSettings(){
+  const st = S.settings;
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#main').innerHTML = `<h2>Settings</h2>
+    <div class="card"><label>Baby’s name (optional, stays on this device)<input id="baby" value="${esc(st.baby)}" placeholder="e.g. Leo"></label></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px">
+      <label class="switch">Remind me when something is due<input type="checkbox" id="remind" ${st.remind?'checked':''}></label>
+      <label class="switch">Play a chime<input type="checkbox" id="sound" ${st.sound?'checked':''}></label>
+      <label>Remind me this early<select id="lead">${[0,5,10,15,30].map(n => `<option value="${n}" ${st.lead==n?'selected':''}>${n? n+' minutes before':'At the scheduled time'}</option>`).join('')}</select></label>
+      <button class="btn sm" data-act="testremind">Send a test reminder</button>
+      <p class="small muted" style="margin:0">Reminders only work while this page is open on your screen or in a background tab${perm==='denied'?' — and notifications are currently blocked for this site in your browser settings':''}. Phones often pause pages when the screen locks, so <b>also set a phone alarm for medicines</b>.</p>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <b>Your data</b>
+      <p class="small muted" style="margin:0">Everything is saved only in this browser on this device. Nothing is uploaded. To move it to another phone (or share with a partner), download a backup and load it there.</p>
+      <div class="btnrow"><button class="btn sm" data-act="export">Download backup</button><button class="btn sm" data-act="import">Load backup</button><button class="btn sm danger" data-act="reset">Erase everything</button></div>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+    <p class="small muted">Tip: on a phone, use Share → “Add to Home Screen” to open this like an app.<br>This tool is a personal organiser, not medical advice. Follow your care team’s instructions.</p>`;
+}
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg');
+function openDlg(html, onSubmit){
+  dlg.innerHTML = `<form method="dialog">${html}</form>`;
+  const form = $('form', dlg);
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    const act = ev.submitter ? ev.submitter.value : 'save';
+    if (act==='cancel') return dlg.close();
+    if (onSubmit(act, Object.fromEntries(new FormData(form)), form)!==false) { dlg.close(); render(); }
+  };
+  dlg.showModal();
+}
+dlg.addEventListener('click', e => { if (e.target===dlg) dlg.close(); });
+
+function slotDialog(s){
+  const e = s.entry, isFeed = s.item.cat==='feed';
+  const t = e && e.status==='done' ? fmtTs24(e.at) : (viewDate===dkey(new Date()) ? nowHHMM() : s.time);
+  openDlg(`<h3>${CATS[s.item.cat].ico} ${esc(s.item.name)}</h3>
+    <div class="muted">Scheduled ${fmtT(s.time)}${s.item.details?' · '+esc(s.item.details):''}</div>
+    <div class="${isFeed?'grid2':''}"><label>Time done<input type="time" name="t" value="${t}" required></label>
+    ${isFeed?`<label>Amount (mL)<input type="number" name="amount" inputmode="decimal" step="any" min="0" value="${esc(e&&e.amount||'')}"></label>`:''}</div>
+    <label>Note<textarea name="note" placeholder="Optional — how it went, anything to mention">${esc(e&&e.note||'')}</textarea></label>
+    <button class="btn primary" value="done">${e&&e.status==='done'?'Save':'Mark done'}</button>
+    <div class="btnrow"><button class="btn sm" value="skip" formnovalidate>Mark skipped</button>
+    ${e?'<button class="btn sm danger" value="undo" formnovalidate>Clear / undo</button>':''}
+    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Cancel</button></div>`,
+  (act, f) => {
+    if (act==='undo') return removeEntry(viewDate, e);
+    const base = {itemId:s.item.id, name:s.item.name, cat:s.item.cat, slot:s.time, note:(f.note||'').trim(), amount:f.amount||''};
+    if (act==='skip') setEntry(viewDate, Object.assign(base, {status:'skipped', at:atFor(viewDate, s.time)}), e);
+    else setEntry(viewDate, Object.assign(base, {status:'done', at:atFor(viewDate, f.t)}), e);
+  });
+}
+function fmtTs24(ts){ const d = new Date(ts); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+
+function quickDialog(itemId){
+  const opts = S.items.map(it => `<option value="${it.id}" ${it.id===itemId?'selected':''}>${CATS[it.cat].ico} ${esc(it.name)}</option>`).join('');
+  openDlg(`<h3>Log something</h3>
+    <label>What<select name="item">${opts}<option value="" ${itemId?'':'selected'}>Something else…</option></select></label>
+    <label id="freewrap">Describe it<input name="free" placeholder="e.g. Spit up, bath, weight check"></label>
+    <div class="grid2"><label>Time<input type="time" name="t" value="${viewDate===dkey(new Date())?nowHHMM():'12:00'}" required></label>
+    <label>Amount (mL, optional)<input type="number" name="amount" inputmode="decimal" step="any" min="0"></label></div>
+    <label>Note<textarea name="note"></textarea></label>
+    <button class="btn primary" value="save">Save to log</button>
+    <button class="btn sm" value="cancel" formnovalidate>Cancel</button>`,
+  (act, f) => {
+    const it = S.items.find(i => i.id===f.item);
+    const name = it ? it.name : (f.free||'').trim();
+    if (!name) { $('[name=free]', dlg).focus(); return false; }
+    setEntry(viewDate, {itemId:it?it.id:null, name, cat:it?it.cat:'other', slot:null, status:'done', at:atFor(viewDate, f.t), amount:f.amount||'', note:(f.note||'').trim()});
+  });
+  const sel = $('[name=item]', dlg), wrap = $('#freewrap', dlg);
+  const sync = () => wrap.style.display = sel.value ? 'none' : '';
+  sel.onchange = sync; sync();
+}
+
+function itemDialog(it, preset){
+  const v = Object.assign({name:'', cat:'med', details:'', mode:'times', start:'08:00', every:3, times:['08:00'], active:true}, preset, it);
+  openDlg(`<h3>${it?'Edit':'Add'} care item</h3>
+    <label>Name<input name="name" value="${esc(v.name)}" placeholder="e.g. Morning medicine, Bottle feed" required></label>
+    <label>Type<select name="cat">${Object.entries(CATS).map(([k,c]) => `<option value="${k}" ${v.cat===k?'selected':''}>${c.ico} ${c.label}</option>`).join('')}</select></label>
+    <label>Dose / amount / instructions<input name="details" value="${esc(v.details)}" placeholder="Copy exactly from the care team’s orders"></label>
+    <label>How often<select name="mode">
+      <option value="interval" ${v.mode==='interval'?'selected':''}>Every few hours, around the clock</option>
+      <option value="times" ${v.mode==='times'?'selected':''}>At specific times</option>
+      <option value="prn" ${v.mode==='prn'?'selected':''}>Only as needed</option></select></label>
+    <div class="grid2" data-m="interval"><label>Every (hours)<input type="number" name="every" min="0.5" max="24" step="0.5" value="${esc(v.every)}"></label>
+      <label>First one at<input type="time" name="start" value="${esc(v.start)}"></label></div>
+    <div data-m="times"><div id="times" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button type="button" class="btn sm" id="addtime" style="margin-top:8px">＋ Add a time</button></div>
+    <div class="small muted" id="preview"></div>
+    ${it?`<label class="switch">Active (untick to pause)<input type="checkbox" name="active" ${v.active?'checked':''}></label>`:''}
+    <button class="btn primary" value="save">Save</button>
+    <div class="btnrow">${it?'<button class="btn sm danger" value="delete" formnovalidate>Delete</button>':''}
+    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Cancel</button></div>`,
+  (act, f, form) => {
+    if (act==='delete') {
+      if (!confirm('Delete “'+it.name+'”? Past log entries are kept.')) return false;
+      S.items = S.items.filter(x => x!==it); save(); return;
+    }
+    const data = read(form);
+    if (data.mode==='times' && !data.times.length) { alert('Add at least one time.'); return false; }
+    if (it) Object.assign(it, data, {active:!!f.active}); else S.items.push(Object.assign({id:uid(), active:true}, data));
+    save();
+  });
+  const form = $('form', dlg), box = $('#times', dlg);
+  const addTime = t => {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
+    row.innerHTML = `<input type="time" class="tm" value="${esc(t)}" aria-label="Time"><button type="button" class="btn sm" aria-label="Remove time">✕</button>`;
+    row.lastChild.onclick = () => { row.remove(); sync(); };
+    box.append(row);
+  };
+  (v.times&&v.times.length ? v.times : ['08:00']).forEach(addTime);
+  $('#addtime', dlg).onclick = () => { addTime('12:00'); sync(); };
+  function read(form){
+    const f = Object.fromEntries(new FormData(form));
+    return {name:f.name.trim(), cat:f.cat, details:f.details.trim(), mode:f.mode, every:Number(f.every)||3, start:f.start||'08:00',
+      times:[...box.querySelectorAll('.tm')].map(i => i.value).filter(Boolean)};
+  }
+  function sync(){
+    const d = read(form);
+    dlg.querySelectorAll('[data-m]').forEach(el => el.style.display = el.dataset.m===d.mode ? '' : 'none');
+    const ts = slotTimes(d);
+    let p = d.mode==='prn' ? 'Shows in an “As needed” list with the time it was last given.' : ts.length+' time'+(ts.length===1?'':'s')+' a day: '+ts.map(fmtT).join(', ');
+    if (d.mode==='interval' && 24 % d.every) p += ' — note: '+d.every+'h doesn’t divide evenly into 24h, so the last gap of the day is shorter.';
+    $('#preview', dlg).textContent = p;
+  }
+  form.oninput = sync; sync();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act],[data-tab]');
+  if (!b) return;
+  const act = b.dataset.act, slots = $('#main')._slots;
+  if (!act || act==='goto') { tab = b.dataset.tab; if (tab==='today') viewDate = dkey(new Date()); window.scrollTo(0,0); return render(); }
+  if (act==='day') { viewDate = b.dataset.n==='0' ? dkey(new Date()) : shiftDay(viewDate, Number(b.dataset.n)); return render(); }
+  if (act==='check') {
+    const s = slots[b.dataset.i];
+    if (s.entry) { if (confirm('Undo “'+s.item.name+'” at '+fmtT(s.time)+'?')) { removeEntry(viewDate, s.entry); render(); } return; }
+    if (s.item.cat==='feed' || viewDate!==dkey(new Date())) return slotDialog(s);
+    setEntry(viewDate, {itemId:s.item.id, name:s.item.name, cat:s.item.cat, slot:s.time, status:'done', at:Date.now(), amount:'', note:''});
+    return render();
+  }
+  if (act==='edit') return slotDialog(slots[b.dataset.i]);
+  if (act==='quick') return quickDialog(b.dataset.id);
+  if (act==='print') return window.print();
+  if (act==='item') return itemDialog(S.items.find(i => i.id===b.dataset.id));
+  if (act==='preset') return itemDialog(null, PRESETS[b.dataset.i]);
+  if (act==='qdone') { S.questions[b.dataset.i].done = b.checked; save(); return render(); }
+  if (act==='qdel') { S.questions.splice(b.dataset.i,1); save(); return render(); }
+  if (act==='qans') { const q = S.questions[b.dataset.i]; const a = prompt('Answer / notes', q.answer||''); if (a!==null) { q.answer = a.trim(); if (a.trim()) q.done = true; save(); render(); } return; }
+  if (act==='csv') return download('care-log.csv', toCSV(), 'text/csv');
+  if (act==='export') return download('care-schedule-backup-'+dkey(new Date())+'.json', JSON.stringify(S,null,1), 'application/json');
+  if (act==='import') return $('#file').click();
+  if (act==='reset') { if (confirm('Erase all care items, logs and questions from this device? This cannot be undone.')) { localStorage.removeItem(KEY); S = load(); render(); } return; }
+  if (act==='testremind') return remind('Test reminder', 'This is what a reminder looks like.', true);
+});
+document.addEventListener('submit', ev => {
+  if (ev.target.dataset.form!=='q') return;
+  ev.preventDefault();
+  const t = ev.target.q.value.trim();
+  if (t) { S.questions.push({text:t, done:false, answer:''}); save(); render(); $('[name=q]').focus(); }
+});
+document.addEventListener('change', async ev => {
+  const el = ev.target;
+  if (el.id==='baby') { S.settings.baby = el.value.trim(); save(); render(); }
+  if (el.id==='sound') { S.settings.sound = el.checked; save(); }
+  if (el.id==='lead') { S.settings.lead = Number(el.value); save(); }
+  if (el.id==='remind') {
+    if (el.checked && 'Notification' in window && Notification.permission==='default') await Notification.requestPermission();
+    S.settings.remind = el.checked; save(); render();
+  }
+  if (el.id==='file' && el.files[0]) {
+    try {
+      const data = JSON.parse(await el.files[0].text());
+      if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
+      if (confirm('Replace everything on this device with the backup ('+data.items.length+' care items)?')) { localStorage.setItem(KEY, JSON.stringify(data)); S = load(); render(); }
+    } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
+    el.value = '';
+  }
+});
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function toCSV(){
+  const q = v => '"'+String(v ?? '').replace(/"/g,'""')+'"';
+  const rows = [['Date','Scheduled','Done at','Item','Type','Status','Amount (mL)','Note']];
+  for (const d of Object.keys(S.log).sort())
+    for (const e of S.log[d].slice().sort((a,b)=>a.at-b.at))
+      rows.push([d, e.slot||'', e.status==='done'?fmtTs24(e.at):'', e.name, CATS[e.cat].label, e.status, e.amount||'', e.note||'']);
+  return rows.map(r => r.map(q).join(',')).join('\r\n');
+}
+
+/* ---------- reminders ---------- */
+let actx;
+function chime(){
+  try {
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    [660, 880].forEach((f,i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i*0.25;
+      o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t+0.03); g.gain.exponentialRampToValueAtTime(0.0001, t+0.5);
+      o.start(t); o.stop(t+0.55);
+    });
+  } catch(e){}
+}
+function remind(title, body, force){
+  if (S.settings.sound || force) chime();
+  if ('Notification' in window && Notification.permission==='granted') { try { new Notification(title, {body, tag:title+body}); return; } catch(e){} }
+  if (force) alert(title+'\n'+body);
+}
+function tick(){
+  $('#clock').textContent = fmtT(nowHHMM());
+  const today = dkey(new Date());
+  if (S.settings.remind) {
+    const due = daySlots(today).filter(s => {
+      const id = today+'|'+s.item.id+'|'+s.time, d = toMin(s.time) - nowMin();
+      if (s.entry || notified.has(id) || d > S.settings.lead || d < -20) return false;
+      notified.add(id); return true;
+    });
+    if (due.length) {
+      sessionStorage.setItem('notified', JSON.stringify([...notified].filter(x => x.startsWith(today))));
+      remind('Care due: '+due.map(s => s.item.name).join(', '), due.map(s => fmtT(s.time)+' · '+s.item.name+(s.item.details?' — '+s.item.details:'')).join('\n'));
+    }
+  }
+  if (tab==='today' && !dlg.open && tick.last!==nowHHMM()) render();
+  tick.last = nowHHMM();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+S = load(); viewDate = dkey(new Date());
+render(); tick(); setInterval(tick, 15000);
+</script>
+</body>
+</html>
