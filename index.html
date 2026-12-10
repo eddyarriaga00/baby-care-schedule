@@ -274,7 +274,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-10.7'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-10.8'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -340,8 +340,9 @@ function dur(mins){ mins = Math.abs(Math.round(mins)); const h = Math.floor(mins
 const tile = cat => `<span class="tile" style="--c:${CATS[cat].c}">${CATS[cat].ico}</span>`;
 const CHECK = '<i><svg viewBox="0 0 24 24"><path d="M6 12.500l4 4 8-9"/></svg></i>';
 
-function slotTimes(it){
+function slotTimes(it, date){
   if (it.mode==='prn') return [];
+  if (it.next && (date||today()) >= it.next.from) return [...new Set(it.next.times)].sort();
   if (it.mode==='times') return [...new Set(it.times||[])].sort();
   const out = [], every = Math.max(0.5, Number(it.every)||3)*60, start = toMin(it.start||'08:00');
   for (let m=0; m<1440; m+=every) out.push(hhmm(Math.round(start+m)%1440));
@@ -349,15 +350,17 @@ function slotTimes(it){
 }
 function scheduleText(it){
   if (it.mode==='prn') return 'As needed'+(it.minGap ? ' · at least '+it.minGap+'h apart' : '');
-  if (it.mode==='interval') return 'Every '+it.every+'h from '+fmtT(it.start);
-  return slotTimes(it).map(fmtT).join(' · ');
+  const cur = it.mode==='interval' ? 'Every '+it.every+'h from '+fmtT(it.start) : (it.times||[]).slice().sort().map(fmtT).join(' · ');
+  if (it.next) { const nd = fmtDate(it.next.from).replace(/^(Today|Tomorrow|Yesterday) · /,''), nt = it.next.times.map(fmtT).join(' · ');
+    return today() >= it.next.from ? nt+(it.next.note?' ('+it.next.note+')':'')+' — since '+nd : cur+' → from '+nd+': '+nt+(it.next.note?' ('+it.next.note+')':''); }
+  return cur;
 }
 function daySlots(date){
   const entries = S.log[date] || [];
   const slots = [];
   for (const it of S.items) {
     if (!it.active) continue;
-    for (const t of slotTimes(it))
+    for (const t of slotTimes(it, date))
       slots.push({item:it, time:t, entry:entries.find(e => e.itemId===it.id && e.slot===t)});
   }
   // keep logged slots visible even if the item was later changed, paused or removed
@@ -713,6 +716,7 @@ const MEDTIPS = [
   'Ask the team whether you should have an emergency letter or injection plan.',
   'Every 8 hours: 6 AM, 2 PM, 10 PM.']},
  {re:/lorazepam|ativan/i, use:'Iatrogenic withdrawal', tips:[
+  'Every 12 hours (8 AM, 8 PM) until Sat Dec 12 — then once a day (every 24 hours).',
   'Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.',
   'Never stop suddenly.',
   'Call 911 if he is very hard to wake or his breathing is slow or shallow.',
@@ -814,6 +818,7 @@ function icsFile(){
   return L.join('\r\n');
 }
 function fixWeans2(){ if (S.settings.weanFix2) return; const it = S.items.find(i => /methadone/i.test(i.name||'') && i.mode!=='prn'); if (it) { it.times = ['04:00','10:00','16:00','22:00']; it.start = '04:00'; } S.settings.weanFix2 = true; save(); }
+function fixWeans3(){ if (S.settings.weanFix3) return; const it = S.items.find(i => /lorazepam|ativan/i.test(i.name||'') && i.mode!=='prn'); if (it) it.next = {from:'2026-12-12', times:['20:00'], note:'every 24 hours'}; S.settings.weanFix3 = true; save(); }
 function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
   const c = f(/start continuous/i); if (c) { c.times = ['22:00']; c.start = '22:00'; c.details = '50 mL/hr for 8 hours (400 mL total) — hang only 4 hours (200 mL) of formula at a time'; }
@@ -1103,9 +1108,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1276,7 +1281,7 @@ if (location.hash.startsWith('#join=')) {
     localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
   }
 }
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
