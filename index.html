@@ -251,7 +251,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-09.13'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-10.1'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -774,20 +774,42 @@ function slotDialog(s){
       ${tipsFor(it).length?`<div style="display:block"><span>Tips</span><ul style="margin:6px 0 0;padding-left:18px;color:var(--ink2)">${tipsFor(it).map(x => `<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul></div>`:''}
       ${hist.length?`<div><span>Recent</span><span>${hist.map(x => esc(whenText(x.at))).join('<br>')}</span></div>`:''}
     </div>
+    <div id="viewbtns">
+    ${e?'':`<button class="btn primary" value="quick">Mark done now</button>`}
+    <div class="btnrow"><button type="button" class="btn sm" id="editbtn">✎ ${e?'Edit entry':'Change time / amount'}</button>
+    <button type="button" class="btn sm" id="edititem">Edit ${it.cat==='med'?'medicine':'item'}</button>
+    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Close</button></div></div>
+    <div id="editbox" hidden style="display:none;flex-direction:column;gap:12px">
     <div class="${isFeed?'grid2':''}"><label>Time done<input type="time" name="t" value="${t}" required></label>
     ${isFeed?`<label>Amount (mL)<input type="number" name="amount" inputmode="decimal" step="any" min="0" value="${esc(e&&e.amount||it.amt||'')}"></label>`:''}</div>
     <label>Note<textarea name="note" placeholder="Optional — how it went, anything to mention">${esc(e&&e.note||'')}</textarea></label>
     <button class="btn primary" value="done">${e&&e.status==='done'?'Save':'Mark done'}</button>
     <div class="btnrow"><button class="btn sm" value="skip" formnovalidate>Skip</button>
     ${e?'<button class="btn sm danger" value="undo" formnovalidate>Clear</button>':''}
-    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Cancel</button></div>`,
+    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Cancel</button></div></div>`,
   (act, f) => {
+    if (act==='quick') { markDone(s); return skey(s); }
     if (act==='undo') return removeEntry(viewDate, e);
     const base = {itemId:it.id, name:it.name, cat:it.cat, slot:s.time, note:(f.note||'').trim(), amount:f.amount||''};
     if (act==='skip') return setEntry(viewDate, Object.assign(base, {status:'skipped', at:atFor(viewDate, s.time)}), e);
     setEntry(viewDate, Object.assign(base, {status:'done', at:atFor(viewDate, f.t)}), e);
     return skey(s);
   });
+  $('#editbtn', dlg).onclick = () => { $('#viewbtns', dlg).style.display = 'none'; const b = $('#editbox', dlg); b.hidden = false; b.style.display = 'flex'; };
+  $('#edititem', dlg).onclick = () => { dlg.close(); setTimeout(() => itemDialog(it), 50); };
+}
+function infoDialog(it){
+  openDlg(`<div class="shead">${tile(it.cat)}<div><h3>${esc(it.name)}</h3><div class="muted small">${esc(CATS[it.cat].label)}${it.active?'':' · Paused'}</div></div></div>
+    ${facts(it)}
+    <div class="info">
+      ${it.details?`<div><span>Dose</span><span>${esc(it.details)}</span></div>`:''}
+      ${it.use?`<div><span>For</span><span>${esc(it.use)}</span></div>`:''}
+      <div><span>Schedule</span><span>${esc(scheduleText(it))}</span></div>
+      ${tipsFor(it).length?`<div style="display:block"><span>Tips</span><ul style="margin:6px 0 0;padding-left:18px;color:var(--ink2)">${tipsFor(it).map(x => `<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul></div>`:''}
+    </div>
+    <div class="btnrow"><button type="button" class="btn sm" id="edititem">✎ Edit</button>
+    <button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Close</button></div>`, () => {});
+  $('#edititem', dlg).onclick = () => { dlg.close(); setTimeout(() => itemDialog(it), 50); };
 }
 
 function quickDialog(itemId){
@@ -901,7 +923,7 @@ document.addEventListener('click', ev => {
   if (act==='edit') return slotDialog(slots[b.dataset.i]);
   if (act==='quick') return quickDialog(b.dataset.id);
   if (act==='print') return window.print();
-  if (act==='item') return itemDialog(S.items.find(i => i.id===b.dataset.id));
+  if (act==='item') { const it = S.items.find(i => i.id===b.dataset.id); return it ? infoDialog(it) : itemDialog(); }
   if (act==='preset') return itemDialog(null, PRESETS[b.dataset.i]);
   if (act==='qdone') { S.questions[b.dataset.i].done = b.checked; save(); return render(); }
   if (act==='qdel') { S.questions.splice(b.dataset.i,1); save(); return render(); }
