@@ -274,7 +274,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-10.5'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-10.6'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -306,7 +306,14 @@ function load(){
   return Object.assign({items:[], log:{}, questions:[], settings:{}, diapers:{}}, s,
     {settings:Object.assign({baby:'', remind:false, sound:true, lead:0}, s.settings)});
 }
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+let lastShared = null;
+function save(){
+  const sh = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]);
+  if (lastShared!==null && sh!==lastShared) S.itemsAt = Date.now();
+  lastShared = sh;
+  localStorage.setItem(KEY, JSON.stringify(S));
+  if (typeof Sync!=='undefined') Sync.push();
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 /* ---------- helpers ---------- */
@@ -390,10 +397,11 @@ function timing(e, date){
 function whenText(ts){ const k = dkey(new Date(ts)); return (dayName(k) || dparse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'}))+' '+fmtTs(ts); }
 function setEntry(date, patch, existing){
   const list = S.log[date] || (S.log[date] = []);
-  if (existing) Object.assign(existing, patch); else list.push(Object.assign({id:uid()}, patch));
+  if (existing) Object.assign(existing, patch, {u:Date.now()}); else list.push(Object.assign({id:uid(), u:Date.now()}, patch));
   save();
 }
 function removeEntry(date, entry){
+  if (entry && entry.id) (S.tomb = S.tomb||{})[entry.id] = Date.now();
   S.log[date] = (S.log[date]||[]).filter(e => e!==entry);
   if (!S.log[date].length) delete S.log[date];
   save();
@@ -764,6 +772,19 @@ function profileCard(){
   return `<h2>About ${esc(S.settings.baby||'baby')}</h2><div class="list">${P.length ? P.map(r => `<div class="pad kvrow"><span class="muted">${esc(r.k)}</span><b>${esc(r.v)}</b></div>`).join('') : '<div class="pad muted">Nothing added yet.</div>'}
     <div class="pad"><button class="link" data-act="profile">✎ Edit details</button></div></div>`;
 }
+function fbDialog(){
+  const cur = Sync.cfg();
+  openDlg(`<div class="shead"><div><h3>Connect Firebase</h3><div class="muted small">In Firebase: Project settings → General → Your apps → Web app → “SDK setup and configuration” → Config. Paste the whole <code>firebaseConfig = {…}</code> block.</div></div></div>
+    <label>Firebase config<textarea name="cfg" rows="8" placeholder="const firebaseConfig = { apiKey: ..., databaseURL: ... }">${cur?esc(JSON.stringify(cur,null,1)):''}</textarea></label>
+    <button class="btn primary" value="save">Save</button>
+    <div class="btnrow"><button class="btn sm" value="cancel" formnovalidate style="margin-left:auto">Cancel</button></div>`, (act, f) => {
+    const t = f.cfg||'', o = {};
+    for (const k of ['apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId']) { const m = t.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\']([^"\']+)["\']')); if (m) o[k] = m[1]; }
+    if (!o.apiKey || !o.projectId) { alert('That doesn’t look like a Firebase config — it needs at least apiKey and projectId.'); return false; }
+    if (!o.databaseURL) { alert('No databaseURL found. Create a Realtime Database first (Build → Realtime Database), then copy the config again.'); return false; }
+    localStorage.setItem('nicu-fb', JSON.stringify(o)); setTimeout(() => Sync.start(), 50);
+  });
+}
 function profileDialog(){
   const P = (S.profile||[]).slice();
   const row = r => `<div class="grid2 prow"><input name="k" value="${esc(r.k)}" placeholder="e.g. G-tube size"><input name="v" value="${esc(r.v)}" placeholder="e.g. 14 Fr 1.5 cm"></div>`;
@@ -845,6 +866,7 @@ function renderSettings(){
     <div class="list"><div class="pad"><button class="link" data-act="ics">📅 Add alerts to my phone’s Calendar</button></div></div>
     <p class="foot">This adds one repeating daily calendar event for each time slot (e.g. “8:00 AM — Albuterol, Vitamin D…”) with an alert, so your phone rings and shows it on the lock screen even when this page is closed. Uses the “How early” setting above. On iPhone choose <b>Add All</b>. Tip: put them in their own calendar so they’re easy to remove. <b>If you change times, delete the old events and add them again.</b></p>
     <p class="foot">The in-page reminders only work while this page is open on your screen or in a background tab${perm==='denied'?' — and notifications are currently blocked for this site in your browser settings':''}. Phones often pause pages when the screen locks, so <b>also set a phone alarm for medicines</b>.</p>
+    ${syncSection()}
     <h2>Your data</h2>
     <div class="list">
       <div class="pad"><button class="link" data-act="export">Download backup</button></div>
@@ -1023,10 +1045,15 @@ document.addEventListener('click', ev => {
   const act = b.dataset.act, slots = $('#main')._slots;
   if (!act || act==='goto') { tab = b.dataset.tab; if (tab==='today') viewDate = today(); window.scrollTo(0,0); return render(true); }
   if (act==='cal') return calDialog();
+  if (act==='fbcfg') return fbDialog();
+  if (act==='synccreate') { if (!confirm('Start sharing? This phone’s schedule and log will be uploaded (encrypted) to your Firebase.')) return; localStorage.setItem('nicu-sync-code', Sync.newCode()); S.itemsAt = Date.now(); save(); Sync.start(); return; }
+  if (act==='syncjoin') { const c = prompt('Enter the sync code from the other phone:'); if (!c) return; if (!confirm('Join? This phone will switch to the shared schedule. Check-offs from both phones are kept.')) return; S.itemsAt = 0; localStorage.setItem('nicu-sync-code', c.trim().toUpperCase()); save(); Sync.start(); return; }
+  if (act==='syncshare') { const url = location.origin+location.pathname+'#join='+encodeURIComponent(Sync.code())+'&fb='+encodeURIComponent(btoa(JSON.stringify(Sync.cfg()))); const txt = 'Join the baby care schedule: '+url; if (navigator.share) navigator.share({text:txt}).catch(()=>{}); else { navigator.clipboard && navigator.clipboard.writeText(url); alert('Link copied:\n'+url); } return; }
+  if (act==='syncstop') { if (confirm('Stop syncing on this phone? Your data stays here; it just won’t update with the other phone.')) Sync.stop(); return; }
   if (act==='profile') return profileDialog();
   if (act==='ics') { const f = new File([icsFile()], 'care-reminders.ics', {type:'text/calendar'}); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = 'care-reminders.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
-  if (act==='diaper') { S.diapers = S.diapers||{}; (S.diapers[viewDate] = S.diapers[viewDate]||[]).push({t: viewDate===today() ? Date.now() : atFor(viewDate, '12:00'), k:b.dataset.k}); save(); render(); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(10); return; }
-  if (act==='dundo') { const L = diapers(viewDate); if (L.length && confirm('Remove the last diaper ('+L[L.length-1].k+')?')) { L.pop(); save(); render(); } return; }
+  if (act==='diaper') { S.diapers = S.diapers||{}; (S.diapers[viewDate] = S.diapers[viewDate]||[]).push({id:uid(), t: viewDate===today() ? Date.now() : atFor(viewDate, '12:00'), k:b.dataset.k}); save(); render(); if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(10); return; }
+  if (act==='dundo') { const L = diapers(viewDate); if (L.length && confirm('Remove the last diaper ('+L[L.length-1].k+')?')) { const g = L.pop(); if (g.id) (S.tomb = S.tomb||{})[g.id] = Date.now(); save(); render(); } return; }
   if (act==='day') { viewDate = b.dataset.n==='0' ? today() : shiftDay(viewDate, Number(b.dataset.n)); return render(true); }
   if (act==='check') {
     const s = slots[b.dataset.i];
@@ -1097,6 +1124,99 @@ function toCSV(){
   return rows.map(r => r.map(q).join(',')).join('\r\n');
 }
 
+
+/* ---------- sync (Firebase Realtime Database, end-to-end encrypted) ---------- */
+const FIREBASE = null; // optional built-in config; otherwise pasted in Settings and kept on this device
+const Sync = {
+  db:null, ref:null, key:null, status:'off', timer:null, applying:false, lastErr:'',
+  cfg(){ try { return FIREBASE || JSON.parse(localStorage.getItem('nicu-fb')||'null'); } catch(e){ return null; } },
+  code(){ return localStorage.getItem('nicu-sync-code')||''; },
+  set(st, err){ this.status = st; this.lastErr = err||''; const el = document.getElementById('syncdot'); if (el) el.dataset.s = st; if (tab==='settings' && !dlg.open) renderSettings(); },
+  load(src){ return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('Could not load '+src)); document.head.appendChild(sc); }); },
+  async start(){
+    const cfg = this.cfg(), code = this.code();
+    if (!cfg || !code) return this.set('off');
+    try {
+      this.set('connecting');
+      if (!window.firebase) { const v = 'https://www.gstatic.com/firebasejs/10.12.2/'; await this.load(v+'firebase-app-compat.js'); await this.load(v+'firebase-auth-compat.js'); await this.load(v+'firebase-database-compat.js'); }
+      if (!firebase.apps.length) firebase.initializeApp(cfg);
+      await firebase.auth().signInAnonymously();
+      this.key = await this.derive(code);
+      const id = await this.hash(code);
+      if (this.ref) this.ref.off();
+      this.ref = firebase.database().ref('sync/'+id);
+      this.ref.on('value', snap => this.receive(snap.val()), e => this.set('error', e.message));
+      firebase.database().ref('.info/connected').on('value', s => { if (this.status!=='error') this.set(s.val() ? 'on' : 'offline'); });
+    } catch(e) { console.warn(e); this.set('error', e.message||String(e)); }
+  },
+  async derive(code){
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt:new TextEncoder().encode('baby-care-sync-v1'), iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  },
+  async hash(code){ const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('id:'+code)); return [...new Uint8Array(h)].slice(0,16).map(b => b.toString(16).padStart(2,'0')).join(''); },
+  b64(u8){ let s = ''; u8.forEach(b => s += String.fromCharCode(b)); return btoa(s); },
+  unb64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); },
+  shared(){ return {items:S.items, profile:S.profile||[], questions:S.questions, baby:S.settings.baby, itemsAt:S.itemsAt||0, log:S.log, diapers:S.diapers||{}, tomb:S.tomb||{}}; },
+  async encrypt(obj){ const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, this.key, new TextEncoder().encode(JSON.stringify(obj))); return {iv:this.b64(iv), ct:this.b64(new Uint8Array(ct)), at:Date.now(), v:1}; },
+  async decrypt(rec){ const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:this.unb64(rec.iv)}, this.key, this.unb64(rec.ct)); return JSON.parse(new TextDecoder().decode(pt)); },
+  merge(R){
+    const tomb = Object.assign({}, R.tomb||{}, S.tomb||{}); const cut = Date.now() - 60*864e5;
+    for (const k in tomb) if (tomb[k] < cut) delete tomb[k];
+    let changed = false;
+    if ((R.itemsAt||0) > (S.itemsAt||0)) { S.items = R.items||[]; S.profile = R.profile||[]; S.questions = R.questions||[]; S.settings.baby = R.baby||''; S.itemsAt = R.itemsAt; changed = true; }
+    const days = new Set([...Object.keys(S.log), ...Object.keys(R.log||{})]);
+    for (const d of days) {
+      const m = new Map();
+      for (const e of [...(S.log[d]||[]), ...((R.log||{})[d]||[])]) { if (!e || !e.id || tomb[e.id]) continue; const o = m.get(e.id); if (!o || (e.u||0) > (o.u||0)) m.set(e.id, e); }
+      const L = [...m.values()];
+      if (JSON.stringify(L) !== JSON.stringify(S.log[d]||[])) changed = true;
+      if (L.length) S.log[d] = L; else delete S.log[d];
+    }
+    const dd = new Set([...Object.keys(S.diapers||{}), ...Object.keys(R.diapers||{})]); S.diapers = S.diapers||{};
+    for (const d of dd) {
+      const m = new Map();
+      for (const x of [...(S.diapers[d]||[]), ...((R.diapers||{})[d]||[])]) { const id = x.id || (x.t+x.k); if (!tomb[id]) m.set(id, Object.assign({id}, x)); }
+      const L = [...m.values()].sort((a,b) => a.t-b.t);
+      if (JSON.stringify(L) !== JSON.stringify(S.diapers[d]||[])) changed = true;
+      if (L.length) S.diapers[d] = L; else delete S.diapers[d];
+    }
+    S.tomb = tomb;
+    return changed;
+  },
+  async receive(rec){
+    if (!rec || !rec.ct) { this.push(true); return; }
+    try {
+      const R = await this.decrypt(rec);
+      this.applying = true;
+      const changed = this.merge(R);
+      lastShared = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]);
+      localStorage.setItem(KEY, JSON.stringify(S));
+      this.applying = false;
+      if (changed && !dlg.open) render();
+      if (JSON.stringify(this.shared()) !== JSON.stringify(R)) this.push();
+    } catch(e) { this.applying = false; this.set('error', 'Could not unlock the shared data — check the sync code.'); }
+  },
+  push(now){
+    if (this.applying || !this.ref || !this.key) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(async () => { try { await this.ref.set(await this.encrypt(this.shared())); } catch(e) { this.set('error', e.message); } }, now ? 0 : 800);
+  },
+  newCode(){ const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(20)); return [...r].map(b => a[b % a.length]).join('').match(/.{5}/g).join('-'); },
+  stop(){ if (this.ref) this.ref.off(); this.ref = null; this.key = null; localStorage.removeItem('nicu-sync-code'); this.set('off'); }
+};
+function syncSection(){
+  const cfg = Sync.cfg(), code = Sync.code();
+  const label = {off:'Off', connecting:'Connecting…', on:'Synced ✓', offline:'Offline — will sync when back online', error:'Problem: '+Sync.lastErr}[Sync.status];
+  let h = `<h2>Sync between phones</h2><div class="list">`;
+  if (!cfg) h += `<div class="pad"><button class="link" data-act="fbcfg">Connect Firebase</button></div>`;
+  else if (!code) h += `<div class="pad"><button class="link" data-act="synccreate">Start sharing from this phone</button></div><div class="pad"><button class="link" data-act="syncjoin">Join with a code from another phone</button></div><div class="pad"><button class="link" data-act="fbcfg">Change Firebase settings</button></div>`;
+  else h += `<div class="pad kvrow"><span class="muted">Status</span><b style="font-size:15px">${esc(label)}</b></div>
+    <div class="pad kvrow"><span class="muted">Sync code</span><b class="tnum" style="font-size:14px;user-select:all">${esc(code)}</b></div>
+    <div class="pad"><button class="link" data-act="syncshare">Share code / link with the other phone</button></div>
+    <div class="pad"><button class="link" style="color:var(--late)" data-act="syncstop">Stop syncing on this phone</button></div>`;
+  return h + `</div><p class="foot">Both phones see the same schedule, check-offs, diapers and notes within seconds. Everything is encrypted on the phone with the sync code before it goes to your Firebase, so only phones with the code can read it. Keep the code private.</p>`;
+}
+
 /* ---------- reminders ---------- */
 let actx;
 function chime(){
@@ -1147,9 +1267,18 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); checkUpdate(); } });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 5*60*1000);
+if (location.hash.startsWith('#join=')) {
+  const q = new URLSearchParams(location.hash.slice(1)), c = q.get('join'); history.replaceState(null, '', location.pathname);
+  if (c && c!==localStorage.getItem('nicu-sync-code') && confirm('Join the shared schedule on this phone? It will switch to the shared schedule; anything already checked off here is kept.')) {
+    try { if (q.get('fb')) localStorage.setItem('nicu-fb', JSON.stringify(JSON.parse(atob(q.get('fb'))))); } catch(e){}
+    localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
+  }
+}
 S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
+if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
+Sync.start();
 checkUpdate();
 </script>
 </body>
