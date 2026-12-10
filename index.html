@@ -251,7 +251,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-10.2'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-10.3'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -552,14 +552,15 @@ const TIPS = [
   'Mark it done in this app right away so nobody gives it twice.',
   'If a dose is missed or vomited, don’t double up — ask the team or pharmacist what to do.']},
  {ico:'💉', title:'Giving any medicine through the g-tube', items:[
-  'Flush the tube with water before and after each medicine (use the amount your team taught you).',
-  'Give one medicine at a time and flush between them — don’t mix medicines in one syringe unless the team said it’s OK.',
+  'If his feed is running, you can use the feed to push meds through — no separate water flush needed.',
+  'No feed running? Flush with water (the amount your team taught you) when you’re done.',
+  'You can give meds back to back — no flushing or cleaning between each one. Just give them one syringe at a time (don’t mix them in one syringe).',
   'Push slowly and gently. If you feel resistance, stop — don’t force it.',
   'If the tube seems blocked, try a gentle warm-water flush; if it stays blocked, call the team.',
   'Check the tube site for redness, leaking or swelling.']},
  {ico:'🕗', title:'When several are due at once', items:[
   '8 AM and 8 PM: breathing treatments usually go first — albuterol nebulizer, then Flovent inhaler — then the g-tube medicines. Confirm this order with the team.',
-  '6 AM, 2 PM and 10 PM: gabapentin and hydrocortisone are due together — give one, flush, then the other.',
+  '6 AM, 2 PM and 10 PM: gabapentin and hydrocortisone are due together — give them back to back, no flush needed in between.',
   'Use “Mark all done” on the Today tab only after every medicine at that time has actually been given.']},
  {ico:'📞', title:'When to call for help', items:[
   'Call 911 for trouble breathing that doesn’t improve with his treatments, blue or gray color, very hard to wake, slow or shallow breathing, or a seizure.',
@@ -568,7 +569,7 @@ const TIPS = [
 ];
 const MEDTIPS = [
  {re:/g-tube extension/i, use:'Keeps the tube clean', tips:[
-  'Do it during or right after the 6 AM meds, while the extension is already off or flushed.',
+  'Do it during or right after the 6 AM meds.',
   'Rinse with warm water (or what the team taught you), push water through with a syringe, and let it air dry.',
   'Check it for cracks or a loose clamp. Swap in a spare if it looks worn.']},
  {re:/chest pt/i, use:'Clears secretions', tips:[
@@ -584,7 +585,7 @@ const MEDTIPS = [
  {re:/bolus/i, use:'Nutrition', tips:[
   'His bolus feeds are at 8 AM, 11 AM, 2 PM and 5 PM.',
   'Keep him upright or with his head raised during the feed and for about 30 minutes after.',
-  'Flush the g-tube before and after, and run the feed over the time his plan says — not faster.',
+  'Run the feed over the time his plan says — not faster.',
   'Vent or burp the g-tube if his team showed you how and he seems gassy or uncomfortable.',
   'Stop and call the team if he vomits a lot, has a swollen hard belly, or seems in pain.',
   'Just tap the circle — the usual amount is logged for you. Tap the feed itself if he took a different amount.']},
@@ -610,7 +611,7 @@ const MEDTIPS = [
   'He also gets scheduled albuterol every 6 hours — log as-needed doses so the team can see the total.',
   'If he needs it often or it doesn’t help, call the team.']},
  {re:/vitamin d|cholecalciferol/i, use:'Supplement', tips:[
-  'Small volume (1 mL) — make sure the full dose goes in, then flush.',
+  'Small volume (1 mL) — make sure the full dose goes in (follow it with the feed or the next med).',
   'Once a day at 8 AM.']},
  {re:/clonidine/i, use:'Iatrogenic withdrawal', tips:[
   'Part of his withdrawal plan — never stop it suddenly or skip doses.',
@@ -619,7 +620,7 @@ const MEDTIPS = [
   'Very small dose (0.9 mL) — measure carefully.']},
  {re:/ferrous|iron/i, use:'Supplement', tips:[
   'Can turn stool dark green or black — that’s expected.',
-  'It’s sticky — flush the g-tube well afterward.',
+  'It’s sticky — make sure the feed or a flush follows it so it doesn’t sit in the tube.',
   'Can cause constipation; note it in the log if it happens.',
   'Keep it out of reach — iron overdose is dangerous for children.']},
  {re:/flovent|fluticasone/i, use:'Breathing treatment', tips:[
@@ -633,7 +634,7 @@ const MEDTIPS = [
   'Tell the team if he has very few wet diapers, a dry mouth or a sunken soft spot.']},
  {re:/gabapentin|neurontin/i, use:'Neuroirritability', tips:[
   'Helps with irritability/nerve sensitivity — don’t stop suddenly.',
-  'Three times a day (6 AM, 2 PM, 10 PM), at the same times as hydrocortisone — give one, flush, then the other.',
+  'Three times a day (6 AM, 2 PM, 10 PM), at the same times as hydrocortisone — give them back to back, no flush needed in between.',
   'Can cause sleepiness.']},
  {re:/hydrocortisone|cortef/i, use:'Adrenal insufficiency', tips:[
   'Never skip this one — his body needs it for adrenal insufficiency.',
