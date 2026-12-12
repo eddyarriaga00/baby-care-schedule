@@ -274,7 +274,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-12.1'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-12.2'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -673,7 +673,7 @@ const MEDTIPS = [
   'Flush the g-tube after disconnecting.',
   'His first bolus feed is also at 8 AM — check his plan for whether it starts right away.']},
  {re:/albuterol/i, prn:false, use:'Breathing treatment', tips:[
-  'Every 8 hours: 2 AM, 10 AM, 6 PM (changed Dec 12 so it lines up with clonidine at 2 AM). The team is weaning it, so expect more changes.',
+  'Every 8 hours: 2 AM, 10 AM, 6 PM (starting Sun Dec 13 so it lines up with clonidine at 2 AM). The team is weaning it, so expect more changes.',
   'Keep him upright or propped up, with the mask snug over nose and mouth.',
   'Run the nebulizer until the mist stops (usually 5–10 minutes).',
   'Can make his heart beat faster or make him jittery for a short while — common; tell the team if it seems a lot.',
@@ -689,7 +689,7 @@ const MEDTIPS = [
   'Once a day at 8 AM.']},
  {re:/clonidine/i, use:'Iatrogenic withdrawal', tips:[
   'Part of his withdrawal plan — never stop it suddenly or skip doses.',
-  'Every 12 hours: 2 AM and 2 PM (changed Dec 12 to cut down night wake-ups) — try to keep the timing steady.',
+  'Every 12 hours: 2 AM and 2 PM (starting Sun Dec 13, to cut down night wake-ups; before that every 6 hours) — try to keep the timing steady.',
   'Can cause sleepiness; tell the team if he is unusually sleepy, pale or floppy.',
   'Very small dose (0.9 mL) — measure carefully.']},
  {re:/ferrous|iron/i, use:'Supplement', tips:[
@@ -827,6 +827,10 @@ function fixNight1(){ if (S.settings.nightFix1) return; const f = re => S.items.
   const c = f(/clonidine/i); if (c) { c.mode = 'times'; c.times = ['02:00','14:00']; delete c.next; c.details = '18 mcg (0.9 mL) via g-tube every 12 hours (2 AM, 2 PM)'; }
   const a = f(/albuterol/i); if (a) { a.mode = 'times'; a.times = ['02:00','10:00','18:00']; delete a.next; a.details = 'Inhale 2.5 mg (0.5 mL) via nebulizer every 8 hours (2 AM, 10 AM, 6 PM)'; }
   S.settings.nightFix1 = true; save(); }
+function fixNight2(){ if (S.settings.nightFix2) return; const f = re => S.items.find(i => re.test(i.name||'') && i.mode!=='prn');
+  const c = f(/clonidine/i); if (c) { c.times = ['00:00','06:00','12:00','18:00']; c.next = {from:'2026-12-13', times:['02:00','14:00'], note:'every 12 hours'}; c.details = '18 mcg (0.9 mL) via g-tube — every 6 hours, then every 12 hours (2 AM, 2 PM) from Sun Dec 13'; }
+  const a = f(/albuterol/i); if (a) { a.times = ['00:00','08:00','16:00']; a.next = {from:'2026-12-13', times:['02:00','10:00','18:00'], note:'every 8 hours'}; a.details = 'Inhale 2.5 mg (0.5 mL) via nebulizer every 8 hours — moves to 2 AM, 10 AM, 6 PM from Sun Dec 13'; }
+  S.settings.nightFix2 = true; save(); }
 function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
   const c = f(/start continuous/i); if (c) { c.times = ['22:00']; c.start = '22:00'; c.details = '50 mL/hr for 8 hours (400 mL total) — hang only 4 hours (200 mL) of formula at a time'; }
@@ -1116,9 +1120,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1289,7 +1293,7 @@ if (location.hash.startsWith('#join=')) {
     localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
   }
 }
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
