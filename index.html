@@ -274,7 +274,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-14.2'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-14.3'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -834,6 +834,11 @@ function fixNight2(){ if (S.settings.nightFix2) return; const f = re => S.items.
 function fixNight3(){ if (S.settings.nightFix3) return; const c = S.items.find(i => /clonidine/i.test(i.name||'') && i.mode!=='prn');
   if (c) { c.mode = 'times'; c.times = ['02:00','14:00']; delete c.next; c.details = '18 mcg (0.9 mL) via g-tube every 12 hours (2 AM, 2 PM)'; }
   S.settings.nightFix3 = true; save(); }
+function fixAlb2(){ if (S.settings.albFix2) return;
+  const a = S.items.find(i => /albuterol/i.test(i.name||'') && i.mode!=='prn');
+  if (a) { a.name = 'Albuterol inhaler'; a.details = 'Inhaler (with spacer) every 8 hours (2 AM, 10 AM, 6 PM) — puffs per his order'; }
+  const b = S.items.find(i => /bolus/i.test(i.name||'')); if (b) b.details = '135 mL over 2 hours — pump rate 67.5 mL/hr, VTBD 135 mL';
+  S.settings.albFix2 = true; save(); }
 function fixCards1(){ if (S.settings.cardFix1) return; const f = re => S.items.find(i => re.test(i.name||'') && i.mode!=='prn');
   const c = f(/clonidine/i); if (c) { c.mode='times'; c.times=['02:00','08:00','14:00','20:00']; delete c.next; c.details = '18 mcg (0.9 mL) via g-tube every 6 hours (2a, 8a, 2p, 8p)'; }
   for (const re of [/lasix|furosemide/i, /vitamin d|polyvi/i, /ferrous|iron/i]) { const x = f(re); if (x) { x.mode='times'; x.times=['09:00']; delete x.next; } }
@@ -1129,9 +1134,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1302,7 +1307,7 @@ if (location.hash.startsWith('#join=')) {
     localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
   }
 }
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
