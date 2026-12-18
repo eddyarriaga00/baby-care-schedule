@@ -861,6 +861,9 @@ function fixNight4(){ if (S.settings.nightFix4) return; const f = re => S.items.
   put(/melatonin/i, 'Melatonin', 'med', ['20:00'], (f(/melatonin/i)||{}).details || 'Dose per his med card — nightly at 8 PM');
   for (const re of [/ativan|lorazepam/i, /hydrocortisone|cortef/i]) for (const x of S.items) if (re.test(x.name||'') && x.mode!=='prn') { x.active = false; delete x.next; }
   S.settings.nightFix4 = true; save(); }
+function fixNight5(){ if (S.settings.nightFix5) return;
+  for (const x of S.items) if (/albuterol|flovent|fluticasone/i.test(x.name||'') && x.mode!=='prn') { x.active = false; delete x.next; }
+  S.settings.nightFix5 = true; save(); }
 function fixFeeds4(){ if (S.settings.feedFix4) return; for (const it of S.items) if (/bolus/i.test(it.name||'')) it.details = (it.details||'135 mL').replace(/90 min(ute)?s?/i,'120 minutes (2 hours)'); S.settings.feedFix4 = true; save(); }
 function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
@@ -1151,9 +1154,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1324,7 +1327,7 @@ if (location.hash.startsWith('#join=')) {
     localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
   }
 }
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
