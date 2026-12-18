@@ -148,6 +148,7 @@ div.rbody:active{opacity:1}
 .check i{width:30px;height:30px;border-radius:50%;border:2px solid var(--faint);display:grid;place-items:center;transition:background .25s,border-color .25s,transform .15s}
 .check:active i{transform:scale(.85)}
 .check svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22}
+.remtag{display:inline-block;font-size:11px;font-weight:600;color:var(--muted);background:var(--fill);border-radius:6px;padding:1px 6px;vertical-align:middle}
 .row.late .check i{border-color:var(--late)}
 .row.due .check i{border-color:var(--due)}
 .row.done .check i{background:var(--ok);border-color:var(--ok)}
@@ -434,7 +435,7 @@ function diaperCard(){
     <div class="btns"><button class="btn sm" data-act="diaper" data-k="wet">💧 Wet</button><button class="btn sm" data-act="diaper" data-k="dirty">💩 Dirty</button><button class="btn sm" data-act="diaper" data-k="both">Both</button></div></div>`;
 }
 function dayStat(d){
-  const sl = daySlots(d); if (!sl.length) return '';
+  const sl = daySlots(d).filter(x => !x.item.remind); if (!sl.length) return '';
   const n = sl.filter(x => x.entry).length;
   return n===sl.length ? 'full' : n ? 'part' : 'miss';
 }
@@ -479,18 +480,18 @@ function renderToday(){
     return;
   }
   const isToday = viewDate===today();
-  const slots = daySlots(viewDate);
-  const nDone = slots.filter(s => s.entry && s.entry.status==='done').length;
-  const nSkip = slots.filter(s => s.entry && s.entry.status==='skipped').length;
-  const open = slots.filter(s => !s.entry);
+  const slots = daySlots(viewDate), track = slots.filter(s => !s.item.remind);
+  const nDone = track.filter(s => s.entry && s.entry.status==='done').length;
+  const nSkip = track.filter(s => s.entry && s.entry.status==='skipped').length;
+  const open = track.filter(s => !s.entry);
   const late = open.filter(s => slotState(s, viewDate)==='late');
-  const pct = slots.length ? Math.round((nDone+nSkip)/slots.length*100) : 0;
+  const pct = track.length ? Math.round((nDone+nSkip)/track.length*100) : 0;
   const C = 163.4;
   let h = `<div class="printonly"><h2>${esc(document.title)} — ${esc(fmtDate(viewDate))}</h2></div>` + dateNav();
 
   h += `<div class="card summary noprint">
     <div class="ring"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="26"/><circle class="pr" cx="32" cy="32" r="26" style="--from:${C*(1-lastPct/100)};--to:${C*(1-pct/100)}"/></svg><b class="tnum">${pct}%</b></div>
-    <div><div class="big">${nDone+nSkip} of ${slots.length} done</div>
+    <div><div class="big">${nDone+nSkip} of ${track.length} done</div>
       <div class="stats"><span><b>${open.length}</b> left</span>${late.length?`<span class="l"><b>${late.length}</b> overdue</span>`:''}${nSkip?`<span><b>${nSkip}</b> skipped</span>`:''}</div></div></div>`;
   lastPct = pct;
   h += diaperCard();
@@ -500,11 +501,11 @@ function renderToday(){
     const next = open.find(s => slotState(s, viewDate)!=='late');
     if (next) {
       const diff = toMin(next.time) - nowMin();
-      const same = open.filter(s => s.time===next.time);
+      const same = open.filter(s => s.time===next.time).concat(slots.filter(s => s.item.remind && s.time===next.time));
       h += `<div class="card next noprint"><div class="top"><div><div class="eyebrow">Next up</div><div class="when tnum">${fmtT(next.time)}</div></div>
         <span class="pill ${diff<=0?'due':''}">${diff<=0 ? 'Due now' : 'in '+dur(diff)}</span></div>
-        <ul>${same.map(s => `<li>${tile(s.item.cat)}<span class="rtext"><span class="name">${esc(s.item.name)}</span>${facts(s.item)}</span></li>`).join('')}</ul></div>`;
-    } else if (!late.length && slots.length) {
+        <ul>${same.map(s => `<li>${tile(s.item.cat)}<span class="rtext"><span class="name">${esc(s.item.name)}${s.item.remind?' <span class="remtag">Reminder</span>':''}</span>${facts(s.item)}</span></li>`).join('')}</ul></div>`;
+    } else if (!late.length && track.length) {
       h += `<div class="card next noprint" style="text-align:center"><div style="font-size:34px">🎉</div><div class="when" style="font-size:20px">All done for today</div></div>`;
     }
   }
@@ -514,14 +515,14 @@ function renderToday(){
   const nowLine = () => `<div class="nowline noprint tnum">NOW · ${fmtT(nowHHMM())}</div>`;
   for (const t of times) {
     if (!nowShown && toMin(t) > nowMin()) { h += nowLine(); nowShown = true; }
-    const grp = slots.filter(s => s.time===t), states = grp.map(s => slotState(s, viewDate));
-    const gst = states.includes('late') ? 'late' : states.includes('due') ? 'due' : grp.every(s => s.entry) ? 'done' : '';
+    const grp = slots.filter(s => s.time===t), tg = grp.filter(s => !s.item.remind), states = tg.map(s => slotState(s, viewDate));
+    const gst = !tg.length ? '' : states.includes('late') ? 'late' : states.includes('due') ? 'due' : tg.every(s => s.entry) ? 'done' : '';
     const diff = toMin(t) - nowMin();
-    const rel = !isToday ? '' : gst==='done' ? 'Complete' : gst==='late' ? dur(diff)+' overdue' : gst==='due' ? 'Due now' : 'in '+dur(diff);
-    const canAll = isToday && diff <= 60 && grp.filter(s => !s.entry).length > 1;
+    const rel = !isToday ? '' : !tg.length ? (diff > 0 ? 'in '+dur(diff) : '') : gst==='done' ? 'Complete' : gst==='late' ? dur(diff)+' overdue' : gst==='due' ? 'Due now' : 'in '+dur(diff);
+    const canAll = isToday && diff <= 60 && tg.filter(s => !s.entry).length > 1;
     h += `<div class="ghead ${gst}"><span class="gtime tnum">${fmtT(t)}</span><span class="grel noprint">${rel}</span>${canAll?`<button class="link noprint" data-act="all" data-t="${t}">Mark all done</button>`:''}</div><div class="list">`;
     for (const s of grp) {
-      const i = slots.indexOf(s), st = slotState(s, viewDate), e = s.entry;
+      const i = slots.indexOf(s), rm = s.item.remind && !s.entry, st = rm ? 'rem' : slotState(s, viewDate), e = s.entry;
       let meta = '';
       if (e) {
         const tm = timing(e, viewDate);
@@ -530,11 +531,12 @@ function renderToday(){
         if (e.amount) bits.push(esc(e.amount)+' mL');
         if (e.note) bits.push('“'+esc(e.note)+'”');
         meta = bits.join(' · ');
-      } else if (st==='late') meta = `<span class="bad">Overdue</span>${meta?' · '+meta:''}`;
+      } else if (rm) meta = '<span class="remtag">Reminder</span>';
+      else if (st==='late') meta = `<span class="bad">Overdue</span>${meta?' · '+meta:''}`;
       h += `<div class="row ${st}" data-key="${esc(skey(s))}">
         <button class="rbody" data-act="edit" data-i="${i}">${tile(s.item.cat)}
           <span class="rtext"><span class="name">${esc(s.item.name)}</span>${facts(s.item)}${meta?`<span class="meta">${meta}</span>`:''}</span></button>
-        <button class="check" data-act="check" data-i="${i}" aria-label="${e?'Undo':'Mark done'} ${esc(s.item.name)} ${fmtT(s.time)}">${CHECK}</button></div>`;
+        ${rm ? '' : `<button class="check" data-act="check" data-i="${i}" aria-label="${e?'Undo':'Mark done'} ${esc(s.item.name)} ${fmtT(s.time)}">${CHECK}</button>`}</div>`;
     }
     h += `</div>`;
   }
@@ -864,6 +866,9 @@ function fixNight4(){ if (S.settings.nightFix4) return; const f = re => S.items.
 function fixNight5(){ if (S.settings.nightFix5) return;
   for (const x of S.items) if (/albuterol|flovent|fluticasone/i.test(x.name||'') && x.mode!=='prn') { x.active = false; delete x.next; }
   S.settings.nightFix5 = true; save(); }
+function fixRemind1(){ if (S.settings.remindFix1) return;
+  for (const x of S.items) if (x.mode!=='prn' && /chest pt|trach ties/i.test(x.name||'')) x.remind = true;
+  S.settings.remindFix1 = true; save(); }
 function fixFeeds4(){ if (S.settings.feedFix4) return; for (const it of S.items) if (/bolus/i.test(it.name||'')) it.details = (it.details||'135 mL').replace(/90 min(ute)?s?/i,'120 minutes (2 hours)'); S.settings.feedFix4 = true; save(); }
 function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
@@ -1046,6 +1051,7 @@ function itemDialog(it, preset){
       <button type="button" class="link" id="addtime" style="margin-top:4px">＋ Add a time</button></div>
     <div data-m="prn"><label>Minimum hours between doses (optional)<input type="number" name="minGap" min="0" max="48" step="0.5" value="${esc(v.minGap||'')}" placeholder="e.g. 4"></label></div>
     <div class="small muted" id="preview"></div>
+    <label class="switch">Reminder only — shows on the timeline, nothing to check off<input type="checkbox" name="remind" ${v.remind?'checked':''}></label>
     ${it?`<label class="switch">Active<input type="checkbox" name="active" ${v.active?'checked':''}></label>`:''}
     <button class="btn primary" value="save">Save</button>
     <div class="btnrow">${it?'<button class="btn sm danger" value="delete" formnovalidate>Delete</button>':''}
@@ -1072,7 +1078,7 @@ function itemDialog(it, preset){
   function read(form){
     const f = Object.fromEntries(new FormData(form));
     return {name:f.name.trim(), cat:f.cat, details:f.details.trim(), use:f.use.trim(), mode:f.mode, every:Number(f.every)||3, start:f.start||'08:00',
-      minGap:Number(f.minGap)||'', amt:Number(f.amt)||'', times:[...box.querySelectorAll('.tm')].map(i => i.value).filter(Boolean)};
+      minGap:Number(f.minGap)||'', amt:Number(f.amt)||'', remind:!!f.remind, times:[...box.querySelectorAll('.tm')].map(i => i.value).filter(Boolean)};
   }
   function sync(){
     const d = read(form);
@@ -1115,7 +1121,7 @@ document.addEventListener('click', ev => {
     markDone(s); render(); return flash([skey(s)]);
   }
   if (act==='all') {
-    const grp = slots.filter(s => s.time===b.dataset.t && !s.entry);
+    const grp = slots.filter(s => s.time===b.dataset.t && !s.entry && !s.item.remind);
     if (!confirm('Mark these '+grp.length+' as done now?\n\n'+grp.map(s => '• '+s.item.name).join('\n'))) return;
     grp.forEach(markDone); render(); return flash(grp.map(skey));
   }
@@ -1154,9 +1160,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1327,7 +1333,7 @@ if (location.hash.startsWith('#join=')) {
     localStorage.setItem('nicu-sync-code', c); localStorage.setItem('nicu-join', '1');
   }
 }
-S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); viewDate = today();
+S = load(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); viewDate = today();
 tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
