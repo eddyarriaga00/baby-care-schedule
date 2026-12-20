@@ -12,7 +12,8 @@
 <title>Baby Care Schedule</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
   --bg:#f2f2f7; --card:#ffffff; --ink:#1c1c1e; --ink2:#3a3a3c; --muted:#6e6e73; --faint:#aeaeb2;
@@ -247,6 +248,37 @@ main.enter>*:nth-child(4){animation-delay:.09s} main.enter>*:nth-child(5){animat
 main.enter>*:nth-child(6){animation-delay:.15s} main.enter>*:nth-child(7){animation-delay:.18s}
 main.enter>*:nth-child(n+8){animation-delay:.21s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
+/* ---------- iPhone Duo: cover screen, unfolded, and sideways ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.datenav .label{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+header,nav{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+nav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.side{display:flex;flex-direction:column}
+.side>.datenav{order:0} .side>.next{order:1} .side>.alert{order:2} .side>.summary{order:3} .side>.diaper{order:4}
+/* short screens (cover screen, sideways): slimmer bars and cards so Next up fits */
+@media (max-height:760px){
+  header{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:7px}
+  header h1{font-size:24px} header .eyebrow{font-size:11px}
+  .ring{width:52px;height:52px} .ring b{font-size:13px} .summary{gap:12px}
+  .card{padding:14px} .datenav{margin-bottom:10px} .card,.list{margin-bottom:10px}
+}
+@media (orientation:landscape) and (max-height:760px){
+  nav button{flex-direction:row;justify-content:center;gap:6px;padding:7px 2px;font-size:12.5px}
+  nav svg{width:21px;height:21px}
+  body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+}
+/* unfolded: two panes, one each side of the fold */
+@media (min-width:600px){
+  body.today main{max-width:1180px}
+  body.today header .in{max-width:1180px}
+  body.today .split{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+  body.today .side{position:sticky;top:calc(var(--hh,90px) + 14px);max-height:calc(100dvh - var(--hh,90px) - var(--nh,60px) - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:16px}
+  body.today .side::-webkit-scrollbar{display:none}
+  body.today .tl>.ghead:first-child,body.today .tl>.nowline:first-child{margin-top:4px}
+}
+@media (min-width:800px){ body.today .split{grid-template-columns:minmax(300px,2fr) 3fr} }
+@media print{ .split{display:block!important} .side{position:static!important;max-height:none!important;overflow:visible!important} }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 .printonly{display:none}
@@ -275,7 +307,7 @@ main.enter>*:nth-child(n+8){animation-delay:.21s}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-17.2'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-20.1'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -422,9 +454,15 @@ function render(animate){
   document.title = S.settings.baby ? S.settings.baby+'’s Care Schedule' : 'Baby Care Schedule';
   const main = $('#main');
   main.classList.remove('enter');
+  document.body.classList.toggle('today', tab==='today');
   ({today:renderToday, setup:renderSetup, log:renderLog, notes:renderNotes, settings:renderSettings})[tab]();
   if (animate) { void main.offsetWidth; main.classList.add('enter'); }
+  if (animate && tab==='today' && twoPane()) { const y0 = scrollY; setTimeout(() => { const n = $('.tl .nowline', main); if (n && tab==='today' && scrollY===y0) scrollTo(0, Math.max(0, n.getBoundingClientRect().top + scrollY - innerHeight*0.3)); }, 500); }
 }
+function twoPane(){ return matchMedia('(min-width:600px)').matches; }
+function barSizes(){ const r = document.documentElement.style, h = document.querySelector('header'), n = document.querySelector('nav');
+  if (h) r.setProperty('--hh', h.offsetHeight+'px'); if (n) r.setProperty('--nh', n.offsetHeight+'px'); }
+addEventListener('resize', barSizes); addEventListener('orientationchange', () => setTimeout(barSizes, 300));
 function diapers(d){ return (S.diapers||{})[d] || []; }
 function diaperCard(){
   const L = diapers(viewDate), w = L.filter(x => x.k!=='dirty').length, dt = L.filter(x => x.k!=='wet').length;
@@ -487,7 +525,7 @@ function renderToday(){
   const late = open.filter(s => slotState(s, viewDate)==='late');
   const pct = track.length ? Math.round((nDone+nSkip)/track.length*100) : 0;
   const C = 163.4;
-  let h = `<div class="printonly"><h2>${esc(document.title)} — ${esc(fmtDate(viewDate))}</h2></div>` + dateNav();
+  let h = `<div class="printonly"><h2>${esc(document.title)} — ${esc(fmtDate(viewDate))}</h2></div><div class="split"><div class="side">` + dateNav();
 
   h += `<div class="card summary noprint">
     <div class="ring"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="26"/><circle class="pr" cx="32" cy="32" r="26" style="--from:${C*(1-lastPct/100)};--to:${C*(1-pct/100)}"/></svg><b class="tnum">${pct}%</b></div>
@@ -510,6 +548,7 @@ function renderToday(){
     }
   }
 
+  h += `</div><div class="tl">`;
   const times = [...new Set(slots.map(s => s.time))];
   let nowShown = !isToday;
   const nowLine = () => `<div class="nowline noprint tnum">NOW · ${fmtT(nowHHMM())}</div>`;
@@ -564,7 +603,7 @@ function renderToday(){
       h += `<div class="row"><div class="rbody">${tile(e.cat)}<span class="rtext"><span class="name">${esc(e.name)}</span><span class="meta">${fmtTs(e.at)}${e.amount?' · '+esc(e.amount)+' mL':''}${e.note?' · “'+esc(e.note)+'”':''}</span></span></div></div>`;
     h += `</div>`;
   }
-  h += `<div class="btnrow noprint" style="margin-top:18px"><button class="btn" data-act="quick">＋ Log something else</button><button class="btn" data-act="print">Print this day</button></div>`;
+  h += `<div class="btnrow noprint" style="margin-top:18px"><button class="btn" data-act="quick">＋ Log something else</button><button class="btn" data-act="print">Print this day</button></div></div></div>`;
   main.innerHTML = h;
   main._slots = slots;
 }
@@ -760,7 +799,7 @@ function facts(it){
   if (it.cat==='feed') {
     if (it.amt) out.push(['dose', it.amt+' mL']);
     const mins = d.match(/(\d+)\s*min/i); if (mins) out.push(['', 'over '+mins[1]+' min']);
-    const rate = d.match(/(\d+)\s*mL\/hr/i); if (rate) out.push(['dose', rate[1]+' mL/hr']);
+    const rate = d.match(/([\d.]+)\s*mL\/hr/i); if (rate) out.push(['dose', rate[1]+' mL/hr']);
     const hrs = d.match(/for (\d+) hours/i); if (hrs) out.push(['', hrs[1]+' hrs']);
   } else {
     const ml = d.match(/([\d.]+)\s*mL/i), puff = d.match(/(\d+)\s*puffs?/i), str = d.match(/([\d.]+)\s*(mg|mcg|units)/i);
@@ -1338,7 +1377,7 @@ if (location.hash.startsWith('#join=')) {
 }
 S = load(); lastShared = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]); // startup fixes then count as new, so sync spreads them
 fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); viewDate = today();
-tick.last = nowHHMM(); render(true); tick(); setInterval(tick, 15000);
+tick.last = nowHHMM(); barSizes(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
 Sync.start();
