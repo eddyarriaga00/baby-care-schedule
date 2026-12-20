@@ -99,7 +99,7 @@ h2{font-size:13px;margin:22px 16px 7px;color:var(--muted);font-weight:600;text-t
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:7}
 .ring .tr{stroke:var(--fill)}
-.ring .pr{stroke:var(--ok);stroke-linecap:round;stroke-dasharray:163.4;stroke-dashoffset:var(--to);animation:ring .9s var(--ease)}
+.ring .pr{stroke:var(--ok);stroke-linecap:round;stroke-dasharray:163.4;stroke-dashoffset:var(--to);transition:none}
 @keyframes ring{from{stroke-dashoffset:var(--from)}}
 .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700}
 .summary .big{font-size:20px;font-weight:700;letter-spacing:-.01em}
@@ -178,19 +178,15 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--bar);-webkit-backdro
 nav button{flex:1;max-width:150px;background:none;border:0;padding:8px 2px 6px;font-size:10.5px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s}
 nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--spring)}
 nav button.on{color:var(--brand)}
-nav button.on svg{transform:scale(1.12)}
-nav button:active svg{transform:scale(.88)}
 
 /* sheets */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:calc(100dvh - 40px);background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;overflow:auto;overscroll-behavior:contain}
-dialog[open]{animation:sheet .42s var(--ease)}
+dialog[open]{animation:fade .15s ease}
 dialog::backdrop{background:rgba(0,0,0,.4);animation:fade .3s ease}
 @keyframes sheet{from{transform:translateY(100%)}}
 @keyframes fade{from{opacity:0}}
 @media (min-width:600px){
   dialog{margin:auto;border-radius:22px}
-  dialog[open]{animation:zoom .3s var(--ease)}
-  @keyframes zoom{from{transform:scale(.94);opacity:0}}
 }
 dialog form{padding:10px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--faint);opacity:.6;margin:0 auto 4px}
@@ -237,17 +233,12 @@ details[open] summary:after{transform:rotate(90deg)}
 details .dbody{padding:0 16px 14px 62px;font-size:15px;color:var(--ink2)}
 details .dbody ul{margin:0;padding-left:18px}
 details .dbody li{margin:5px 0}
-details[open] .dbody{animation:rise .3s var(--ease)}
+
 .kv{font-size:14px;margin:2px 0}
 .kv b{color:var(--muted);font-weight:600}
 .callout{background:color-mix(in srgb,var(--brand) 12%,var(--card));font-size:14px;color:var(--ink2)}
 /* entrance */
-main.enter>*{animation:rise .45s var(--ease) backwards}
-main.enter>*:nth-child(2){animation-delay:.03s} main.enter>*:nth-child(3){animation-delay:.06s}
-main.enter>*:nth-child(4){animation-delay:.09s} main.enter>*:nth-child(5){animation-delay:.12s}
-main.enter>*:nth-child(6){animation-delay:.15s} main.enter>*:nth-child(7){animation-delay:.18s}
-main.enter>*:nth-child(n+8){animation-delay:.21s}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
 /* ---------- iPhone Duo: cover screen, unfolded, and sideways ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .datenav .label{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -268,17 +259,33 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   nav svg{width:21px;height:21px}
   body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
 }
-/* unfolded: two panes, one each side of the fold */
+/* no sideways drift, no bounce */
+html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
+.name,.ghead,.next .when{overflow-wrap:anywhere}
+/* unfolded upright: one steady column that uses the width */
 @media (min-width:600px){
-  body.today main{max-width:1180px}
-  body.today header .in{max-width:1180px}
-  body.today .split{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
-  body.today .side{position:sticky;top:calc(var(--hh,90px) + 14px);max-height:calc(100dvh - var(--hh,90px) - var(--nh,60px) - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:16px}
-  body.today .side::-webkit-scrollbar{display:none}
-  body.today .tl>.ghead:first-child,body.today .tl>.nowline:first-child{margin-top:4px}
+  body.today main,body.today header .in{max-width:1180px}
+  .side{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:stretch}
+  .side>.datenav,.side>.next,.side>.alert{grid-column:1/-1}
+  .side>.summary,.side>.diaper{margin-bottom:14px}
+  .next ul{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+  .next li{border-bottom:0}
 }
-@media (min-width:800px){ body.today .split{grid-template-columns:minmax(300px,2fr) 3fr} }
-@media print{ .split{display:block!important} .side{position:static!important;max-height:none!important;overflow:visible!important} }
+/* unfolded sideways: summary pinned left of the fold, timeline right — the page is the only thing that scrolls */
+@media (min-width:800px){
+  body.today .split{display:grid;grid-template-columns:minmax(300px,2fr) 3fr;gap:28px;align-items:start}
+  body.today .side{display:flex;position:sticky;top:calc(var(--hh,60px) + 12px)}
+  body.today .side.free{position:static}
+  body.today .tl>.ghead:first-child,body.today .tl>.nowline:first-child{margin-top:4px}
+  .side .next ul{display:block} .side .next li{border-bottom:.5px solid var(--line)} .side .next li:last-child{border-bottom:0}
+  .side .next .chips{display:none}
+  .side .alert{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:11px;padding-bottom:11px}
+  .side .alert b{margin-right:6px}
+  .side .diaper{display:flex;align-items:center;gap:8px}
+  .side .diaper .top{flex:1;min-width:0} .side .diaper .tile{display:none} .side .diaper .cnt .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side .diaper .btns{margin-top:0;display:flex;gap:6px} .side .diaper .btn{padding:8px 10px;min-height:40px}
+}
+@media print{ .split{display:block!important} .side{position:static!important} }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 .printonly{display:none}
@@ -307,7 +314,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-20.1'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-20.2'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -457,12 +464,14 @@ function render(animate){
   document.body.classList.toggle('today', tab==='today');
   ({today:renderToday, setup:renderSetup, log:renderLog, notes:renderNotes, settings:renderSettings})[tab]();
   if (animate) { void main.offsetWidth; main.classList.add('enter'); }
-  if (animate && tab==='today' && twoPane()) { const y0 = scrollY; setTimeout(() => { const n = $('.tl .nowline', main); if (n && tab==='today' && scrollY===y0) scrollTo(0, Math.max(0, n.getBoundingClientRect().top + scrollY - innerHeight*0.3)); }, 500); }
+  fitSide();
+  if (animate && tab==='today' && twoPane()) { const n = $('.tl .nowline', main); if (n) scrollTo(0, Math.max(0, n.getBoundingClientRect().top + scrollY - $('header').offsetHeight - 12)); }
 }
-function twoPane(){ return matchMedia('(min-width:600px)').matches; }
+function twoPane(){ return matchMedia('(min-width:800px)').matches; }
+function fitSide(){ const sd = document.querySelector('.side'); if (!sd) return; sd.classList.remove('free'); if (twoPane()) sd.classList.toggle('free', sd.offsetHeight > innerHeight - (document.querySelector('header').offsetHeight + document.querySelector('nav').offsetHeight + 20)); }
 function barSizes(){ const r = document.documentElement.style, h = document.querySelector('header'), n = document.querySelector('nav');
   if (h) r.setProperty('--hh', h.offsetHeight+'px'); if (n) r.setProperty('--nh', n.offsetHeight+'px'); }
-addEventListener('resize', barSizes); addEventListener('orientationchange', () => setTimeout(barSizes, 300));
+addEventListener('resize', () => { barSizes(); fitSide(); }); addEventListener('orientationchange', () => setTimeout(barSizes, 300));
 function diapers(d){ return (S.diapers||{})[d] || []; }
 function diaperCard(){
   const L = diapers(viewDate), w = L.filter(x => x.k!=='dirty').length, dt = L.filter(x => x.k!=='wet').length;
@@ -1377,6 +1386,7 @@ if (location.hash.startsWith('#join=')) {
 }
 S = load(); lastShared = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]); // startup fixes then count as new, so sync spreads them
 fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); viewDate = today();
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 tick.last = nowHHMM(); barSizes(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
