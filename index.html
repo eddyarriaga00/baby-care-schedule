@@ -314,7 +314,7 @@ html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-20.2'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-21.1'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -920,6 +920,30 @@ function fixRemind1(){ if (S.settings.remindFix1) return;
 function fixRemind2(){ if (S.settings.remindFix2) return;
   for (const x of S.items) if (x.mode!=='prn' && /clean g-?\s?tube ext|stop continuous/i.test(x.name||'')) x.remind = true;
   S.settings.remindFix2 = true; save(); }
+function fixDischarge1(){ if (S.settings.dischargeFix1) return; const used = new Set();
+  const put = (re, prn, o) => { let x = S.items.find(i => !used.has(i) && re.test(i.name||'') && (i.mode==='prn')===prn);
+    if (!x) { x = {id:uid(), every:24, minGap:'', use:''}; S.items.push(x); }
+    used.add(x); delete x.next; Object.assign(x, {mode: prn?'prn':'times', times:[], start:(o.times||['08:00'])[0], active:true}, o); };
+  // scheduled — discharge med list, Dec 21
+  put(/albuterol/i, false, {name:'Albuterol inhaler', cat:'resp', details:'4 puffs three times daily', times:['08:00','14:00','20:00'], use:'Breathing treatment'});
+  put(/vitamin d|cholecalciferol|poly-?vi/i, false, {name:'Vitamin D (cholecalciferol)', cat:'med', details:'400 units (1 mL) via g-tube daily', times:['08:00'], use:'Supplement'});
+  put(/clonidine/i, false, {name:'Clonidine', cat:'med', details:'18 mcg (0.9 mL) via g-tube every 6 hours', times:['00:00','06:00','12:00','18:00'], use:'Iatrogenic withdrawal'});
+  put(/ferrous|\biron\b/i, false, {name:'Iron (ferrous sulfate)', cat:'med', details:'55.5 mg (3.7 mL) via g-tube daily', times:['10:00'], use:'Supplement'});
+  put(/flovent|fluticasone/i, false, {name:'Flovent (fluticasone) inhaler', cat:'resp', details:'2 puffs two times daily', times:['08:00','20:00'], use:'Breathing treatment'});
+  put(/lasix|furosemide/i, false, {name:'Lasix (furosemide)', cat:'med', details:'16 mg (1.6 mL) via g-tube daily', times:['08:00'], use:'Fluid balance'});
+  put(/gabapentin|neurontin/i, false, {name:'Gabapentin', cat:'med', details:'140 mg (2.8 mL) via g-tube three times daily', times:['06:00','14:00','22:00'], use:'Neuroirritability'});
+  put(/melatonin/i, false, {name:'Melatonin', cat:'med', details:'0.5 mg (0.5 mL) via g-tube at bedtime', times:['20:00'], use:'Insomnia'});
+  put(/methadone/i, false, {name:'Methadone', cat:'med', details:'1.5 mg (1.5 mL) via g-tube four times daily', times:['04:00','10:00','16:00','22:00'], use:'Iatrogenic withdrawal'});
+  // as needed
+  put(/1-?2-?3/i, true, {name:'1-2-3 Cream', cat:'care', details:'Apply topically as needed for skin care', use:'Skin irritation'});
+  put(/albuterol/i, true, {name:'Albuterol nebulizer (as needed)', cat:'resp', details:'Inhale 1.25 mg (0.25 mL) via nebulizer every 4 hours as needed for wheezing', minGap:4, use:'Breathing treatment'});
+  put(/cholestyramine|aquaphor/i, true, {name:'Cholestyramine/Aquaphor ointment', cat:'care', details:'Apply topically as needed for skin care/diaper rash', use:'Skin irritation'});
+  put(/glycerin/i, true, {name:'Glycerin suppository', cat:'med', details:'Insert 0.5 suppository via rectum daily as needed for constipation', minGap:24, use:'Constipation'});
+  put(/solu-?cortef|injection/i, true, {name:'Hydrocortisone injection (Solu-Cortef) — severe stress', cat:'med', details:'0.5 mL intramuscularly into the anterolateral thigh for severe stress per sick plan', use:'Adrenal insufficiency'});
+  put(/hydrocortisone|cortef/i, true, {name:'Hydrocortisone (Cortef) — stress dose', cat:'med', details:'Crush and dilute 5 mg (1 tablet) in 5 mL of water and give via g-tube 3 times a day for mild to moderate stress per sick plan. Continue until back to baseline for at least 24–48 hrs.', use:'Adrenal insufficiency'});
+  put(/simethicone|mylicon/i, true, {name:'Simethicone (Mylicon)', cat:'med', details:'20 mg (0.3 mL) via g-tube every 6 hours as needed for flatulence', minGap:6, use:'Gas retention'});
+  put(/sodium chloride|saline/i, true, {name:'Sodium chloride 3% nebulizer', cat:'resp', details:'Inhale 4 mL via nebulizer every 4 hours as needed for shortness of breath', minGap:4, use:'Breathing treatment'});
+  S.settings.dischargeFix1 = true; save(); }
 function fixFeeds4(){ if (S.settings.feedFix4) return; for (const it of S.items) if (/bolus/i.test(it.name||'')) it.details = (it.details||'135 mL').replace(/90 min(ute)?s?/i,'120 minutes (2 hours)'); S.settings.feedFix4 = true; save(); }
 function fixFeeds3(){ if (S.settings.feedFix3) return; for (const it of S.items) { if (/bolus/i.test(it.name)) it.amt = 135; if (/stop continuous/i.test(it.name)) it.amt = 400; } S.settings.feedFix3 = true; save(); }
 function fixFeeds2(){ if (S.settings.feedFix2) return; const f = re => S.items.find(i => re.test(i.name||''));
@@ -1211,9 +1235,9 @@ document.addEventListener('change', async ev => {
       if (!Array.isArray(data.items) || typeof data.log!=='object') throw 0;
       const fresh = data.items.filter(i => !S.items.some(x => x.id===i.id));
       if (S.items.length && confirm('Keep everything you already have and just ADD the '+fresh.length+' new item(s) from this file?\n\n'+(fresh.map(i => '• '+i.name).join('\n')||'(nothing new)')+'\n\nOK = add new items only.  Cancel = more options.')) {
-        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); tab = 'today'; render(true);
+        S.items.push(...fresh); save(); fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); fixDischarge1(); tab = 'today'; render(true);
       } else if (confirm('Replace EVERYTHING on this device (care items, log and questions) with this file ('+data.items.length+' care items)? This erases what you have logged.')) {
-        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); tab = 'today'; render(true);
+        localStorage.setItem(KEY, JSON.stringify(data)); S = load(); S.settings = S.settings||{}; fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); fixDischarge1(); tab = 'today'; render(true);
       }
     } catch(e) { alert('That file doesn’t look like a care schedule backup.'); }
     el.value = '';
@@ -1385,7 +1409,7 @@ if (location.hash.startsWith('#join=')) {
   }
 }
 S = load(); lastShared = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]); // startup fixes then count as new, so sync spreads them
-fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); viewDate = today();
+fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); fixDischarge1(); viewDate = today();
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 tick.last = nowHHMM(); barSizes(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
