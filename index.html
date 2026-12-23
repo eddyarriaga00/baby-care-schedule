@@ -259,8 +259,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
   nav svg{width:21px;height:21px}
   body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
 }
-/* no sideways drift, no bounce */
-html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
+main{overflow-wrap:anywhere}
 .name,.ghead,.next .when{overflow-wrap:anywhere}
 /* unfolded upright: one steady column that uses the width */
 @media (min-width:600px){
@@ -318,7 +317,7 @@ html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-23.1'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-23.2'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
