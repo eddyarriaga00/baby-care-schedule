@@ -44,6 +44,11 @@ header{position:sticky;top:0;z-index:5;background:var(--bar);-webkit-backdrop-fi
 header .in{max-width:680px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 header .eyebrow{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 header h1{font-size:30px;line-height:1.1;margin:1px 0 0;font-weight:750;letter-spacing:-.02em}
+.seg{display:flex;background:var(--fill);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:40px;font-weight:600;color:var(--ink)}
+.seg button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hright{display:flex;align-items:center;gap:10px}
+.langbtn{border:0;background:var(--fill);color:var(--brand);font-weight:700;font-size:13px;border-radius:99px;padding:5px 10px;min-height:30px;margin-bottom:2px}
 header .clock{font-size:15px;font-weight:600;color:var(--muted);padding-bottom:4px}
 main{max-width:680px;margin:0 auto;padding:14px 16px 0}
 
@@ -287,6 +292,7 @@ main{overflow-wrap:anywhere}
   .side .diaper{display:flex;align-items:center;gap:8px}
   .side .diaper .top{flex:1;min-width:0} .side .diaper .tile{display:none} .side .diaper .cnt .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .side .diaper .btns{margin-top:0;display:flex;gap:6px} .side .diaper .btn{padding:8px 10px;min-height:40px}
+  html[lang=es] .side .diaper{display:block} html[lang=es] .side .diaper .btns{display:grid;margin-top:8px}
 }
 @media print{ .split{display:block!important} .side{position:static!important} }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
@@ -303,7 +309,7 @@ main{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header><div class="in"><div><div class="eyebrow" id="eyebrow"></div><h1 id="title">Today</h1></div><div class="clock tnum" id="clock"></div></div></header>
+<header><div class="in"><div><div class="eyebrow" id="eyebrow"></div><h1 id="title">Today</h1></div><div class="hright"><button class="langbtn" data-act="lang" data-notx aria-label="Language / Idioma"></button><div class="clock tnum" id="clock"></div></div></div></header>
 <main id="main"></main>
 <nav class="noprint">
   <button data-tab="today"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Today</button>
@@ -317,7 +323,7 @@ main{overflow-wrap:anywhere}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-23.2'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-23.3'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -337,6 +343,475 @@ const PRESETS = [
   {name:'Diaper change', cat:'care', mode:'interval', start:'08:00', every:3},
   {name:'Temperature', cat:'vital', mode:'interval', start:'08:00', every:6}
 ];
+/* ---------- language (English / Español) ---------- */
+const LANG = localStorage.getItem('nicu-lang')==='es' ? 'es' : 'en', LOCALE = LANG==='es' ? 'es-US' : undefined;
+document.documentElement.lang = LANG;
+/*ES_BEGIN*/
+const ES = {"Today":"Hoy",
+"Tomorrow":"Mañana",
+"Yesterday":"Ayer",
+"Care items":"Cuidados",
+"Care Items":"Cuidados",
+"Log":"Registro",
+"Tips":"Consejos",
+"Settings":"Ajustes",
+"left":"pendientes",
+"overdue":"atrasados",
+"skipped":"omitidos",
+"diaper":"pañal",
+"diapers":"pañales",
+"undo":"deshacer",
+"💧 Wet":"💧 Mojado",
+"💩 Dirty":"💩 Sucio",
+"Both":"Ambos",
+"Next up":"Lo siguiente",
+"Due now":"Toca ahora",
+"Overdue":"Atrasado",
+"Complete":"Completo",
+"Mark all done":"Marcar todo hecho",
+"Reminder":"Recordatorio",
+"Skipped":"Omitido",
+"NOW":"AHORA",
+"As needed":"Según necesidad",
+"Not given yet":"Aún no se ha dado",
+"Also logged":"También registrado",
+"＋ Log something else":"＋ Registrar otra cosa",
+"Print this day":"Imprimir este día",
+"Previous day":"Día anterior",
+"Next day":"Día siguiente",
+"All done for today":"Todo hecho por hoy",
+"on time":"a tiempo",
+"unscheduled":"sin horario",
+"All done":"Todo hecho",
+"Some":"Algunos",
+"None logged":"Nada registrado",
+"Close":"Cerrar",
+"Scheduled":"Programado",
+"Dose":"Dosis",
+"For":"Para",
+"Schedule":"Horario",
+"When":"Cuándo",
+"Mark done now":"Marcar hecho ahora",
+"✎ Change time / amount":"✎ Cambiar hora / cantidad",
+"Edit item":"Editar",
+"Time done":"Hora en que se hizo",
+"Note":"Nota",
+"Mark done":"Marcar hecho",
+"Skip":"Omitir",
+"Cancel":"Cancelar",
+"Optional — how it went, anything to mention":"Opcional — cómo salió, algo que anotar",
+"✎ Edit entry":"✎ Editar registro",
+"Clear":"Borrar",
+"Recent":"Recientes",
+"Amount (mL)":"Cantidad (mL)",
+"Save":"Guardar",
+"Delete":"Eliminar",
+"Done":"Hecho",
+"Undo":"Deshacer",
+"Medicine":"Medicina",
+"Feeding":"Alimentación",
+"Chest PT":"Fisioterapia de pecho",
+"Breathing treatment":"Tratamiento respiratorio",
+"Diaper / skin care":"Pañal / cuidado de la piel",
+"Temp / vitals":"Temperatura / signos vitales",
+"Equipment check":"Revisión del equipo",
+"Other":"Otro",
+"Diaper change":"Cambio de pañal",
+"Temperature":"Temperatura",
+"Edit medicine":"Editar medicina",
+"Edit care item":"Editar cuidado",
+"Add care item":"Agregar cuidado",
+"Add medicine":"Agregar medicina",
+"Name":"Nombre",
+"Type":"Tipo",
+"Dose / amount / instructions":"Dosis / cantidad / instrucciones",
+"Usual amount, mL (feeds — filled in automatically when you check it off)":"Cantidad habitual, mL (alimentación — se llena sola al marcarla)",
+"What it’s for (optional)":"Para qué es (opcional)",
+"How often":"Con qué frecuencia",
+"Every few hours, around the clock":"Cada ciertas horas, día y noche",
+"At specific times":"A horas fijas",
+"Only as needed":"Solo según necesidad",
+"Every (hours)":"Cada (horas)",
+"First one at":"La primera a las",
+"＋ Add a time":"＋ Agregar una hora",
+"Minimum hours between doses (optional)":"Horas mínimas entre dosis (opcional)",
+"Reminder only — shows on the timeline, nothing to check off":"Solo recordatorio — aparece en el horario, sin casilla para marcar",
+"Active":"Activo",
+"e.g. Morning medicine, Bottle feed":"p. ej. Medicina de la mañana, Biberón",
+"Copy exactly from the care team’s orders":"Copia exactamente las órdenes del equipo médico",
+"e.g. Breathing treatment":"p. ej. Tratamiento respiratorio",
+"Time":"Hora",
+"Remove time":"Quitar hora",
+"e.g. 4":"p. ej. 4",
+"Shows in the “As needed” list with when it was last given.":"Aparece en la lista “Según necesidad” con la última vez que se dio.",
+"Add at least one time.":"Agrega al menos una hora.",
+"Log something":"Registrar algo",
+"What":"Qué",
+"Something else…":"Otra cosa…",
+"Describe it":"Descríbelo",
+"Amount (mL, optional)":"Cantidad (mL, opcional)",
+"Save to log":"Guardar en el registro",
+"e.g. Spit up, bath, weight check":"p. ej. Vómito, baño, control de peso",
+"Paused":"En pausa",
+"(paused)":"(en pausa)",
+"＋ Add a care item":"＋ Agregar un cuidado",
+"Quick templates":"Plantillas rápidas",
+"✎ Edit":"✎ Editar",
+"Templates only fill in example times — no doses. Always enter the exact dose, amount and timing from your baby’s discharge orders.":"Las plantillas solo ponen horas de ejemplo — sin dosis. Siempre escribe la dosis, cantidad y horario exactos de las órdenes de alta de tu bebé.",
+"No care items yet":"Aún no hay cuidados",
+"Start from a template below, then set the name, times and dose to match what the care team told you.":"Empieza con una plantilla de abajo y luego ajusta el nombre, las horas y la dosis según lo que te dijo el equipo médico.",
+"Let’s set up the schedule":"Vamos a preparar el horario",
+"Add each thing you’ll be doing during your rooming-in stay — medicines, feeds, chest PT, breathing treatments. Use the times and doses the care team gave you.":"Agrega cada cosa que harás — medicinas, alimentación, fisioterapia de pecho, tratamientos respiratorios. Usa las horas y dosis que te dio el equipo médico.",
+"Add care items":"Agregar cuidados",
+"On skin":"En la piel",
+"Nebulizer":"Nebulizador",
+"Rectal":"Rectal",
+"Wean dose":"Dosis de destete",
+"Inhaler":"Inhalador",
+"G-tube":"Sonda G",
+"On time":"A tiempo",
+"mL fed":"mL de alimento",
+"Diapers":"Pañales",
+"Download full log (CSV)":"Descargar registro completo (CSV)",
+"Nothing logged for this day.":"Nada registrado este día.",
+"Trach size":"Tamaño de la traqueostomía",
+"Emergency trach (one size smaller)":"Traqueostomía de emergencia (una talla menor)",
+"✎ Edit details":"✎ Editar datos",
+"Nothing added yet.":"Aún no hay nada.",
+"Tap any medicine to see its dose, timing and tips for giving it. Always follow the instructions from his care team and pharmacist — they come first.":"Toca cualquier medicina para ver su dosis, horario y consejos para darla. Sigue siempre las instrucciones de su equipo médico y farmacéutico — ellas van primero.",
+"His schedule at a glance":"Su horario de un vistazo",
+"General tips":"Consejos generales",
+"Before every dose":"Antes de cada dosis",
+"Giving any medicine through the g-tube":"Dar cualquier medicina por la sonda G",
+"When several are due at once":"Cuando tocan varias a la vez",
+"When to call for help":"Cuándo pedir ayuda",
+"Saved questions":"Preguntas guardadas",
+"Questions for the care team":"Preguntas para el equipo médico",
+"Answered":"Respondida",
+"Add answer":"Agregar respuesta",
+"Answer / notes":"Respuesta / notas",
+"Add":"Agregar",
+"Sizes, allergies, doctors' numbers — anything you need fast. Clear both boxes to remove a line.":"Tallas, alergias, teléfonos de médicos — lo que necesites tener a mano. Vacía las dos casillas para quitar una línea.",
+"＋ Add a line":"＋ Agregar una línea",
+"e.g. G-tube size":"p. ej. Tamaño de la sonda G",
+"e.g. 14 Fr 1.5 cm":"p. ej. 14 Fr 1.5 cm",
+"Baby":"Bebé",
+"Name (optional, stays on this device)":"Nombre (opcional, se queda en este dispositivo)",
+"e.g. Leo":"p. ej. Leo",
+"Reminders":"Recordatorios",
+"Remind me when something is due":"Avisarme cuando toque algo",
+"Play a chime":"Sonar una campanita",
+"How early":"Con cuánta anticipación",
+"At the scheduled time":"A la hora programada",
+"5 minutes before":"5 minutos antes",
+"10 minutes before":"10 minutos antes",
+"15 minutes before":"15 minutos antes",
+"30 minutes before":"30 minutos antes",
+"Send a test reminder":"Enviar un recordatorio de prueba",
+"Lock-screen alerts":"Alertas en la pantalla de bloqueo",
+"📅 Add alerts to my phone’s Calendar":"📅 Agregar alertas al Calendario de mi teléfono",
+"This adds one repeating daily calendar event for each time slot (e.g. “8:00 AM — Albuterol, Vitamin D…”) with an alert, so your phone rings and shows it on the lock screen even when this page is closed. Uses the “How early” setting above. On iPhone choose":"Esto agrega un evento diario repetido en el calendario para cada hora (p. ej. “8:00 AM — Albuterol, Vitamina D…”) con una alerta, para que tu teléfono suene y lo muestre en la pantalla de bloqueo aunque esta página esté cerrada. Usa el ajuste “Con cuánta anticipación” de arriba. En iPhone elige",
+"Add All":"Agregar todo",
+". Tip: put them in their own calendar so they’re easy to remove.":". Consejo: ponlos en un calendario aparte para poder quitarlos fácilmente.",
+"If you change times, delete the old events and add them again.":"Si cambias las horas, borra los eventos viejos y agrégalos otra vez.",
+"also set a phone alarm for medicines":"pon también una alarma del teléfono para las medicinas",
+"Sync between phones":"Sincronizar entre teléfonos",
+"Connect Firebase":"Conectar Firebase",
+"Both phones see the same schedule, check-offs, diapers and notes within seconds. Everything is encrypted on the phone with the sync code before it goes to your Firebase, so only phones with the code can read it. Keep the code private.":"Los dos teléfonos ven el mismo horario, marcas, pañales y notas en segundos. Todo se cifra en el teléfono con el código de sincronización antes de ir a tu Firebase, así que solo los teléfonos con el código pueden leerlo. Mantén el código en privado.",
+"Your data":"Tus datos",
+"Download backup":"Descargar copia de seguridad",
+"Load backup":"Cargar copia de seguridad",
+"Erase everything":"Borrar todo",
+"Everything is saved only in this browser on this device. Nothing is uploaded. To move it to another phone, download a backup and load it there.":"Todo se guarda solo en este navegador, en este dispositivo. No se sube nada. Para pasarlo a otro teléfono, descarga una copia de seguridad y cárgala allí.",
+"Tip: on a phone, use Share → “Add to Home Screen” to open this like an app.":"Consejo: en el teléfono, usa Compartir → “Agregar a inicio” para abrir esto como una app.",
+"This tool is a personal organiser, not medical advice. Follow your care team’s instructions.":"Esta herramienta es un organizador personal, no un consejo médico. Sigue las instrucciones de tu equipo médico.",
+"Test reminder":"Recordatorio de prueba",
+"This is what a reminder looks like.":"Así se ve un recordatorio.",
+"In Firebase: Project settings → General → Your apps → Web app → “SDK setup and configuration” → Config. Paste the whole":"En Firebase: Project settings → General → Your apps → Web app → “SDK setup and configuration” → Config. Pega todo el bloque",
+"block.":".",
+"Firebase config":"Configuración de Firebase",
+"That doesn’t look like a Firebase config — it needs at least apiKey and projectId.":"Eso no parece una configuración de Firebase — necesita al menos apiKey y projectId.",
+"Enter the sync code from the other phone:":"Escribe el código de sincronización del otro teléfono:",
+"Join? This phone will switch to the shared schedule. Check-offs from both phones are kept.":"¿Unirse? Este teléfono cambiará al horario compartido. Se conservan las marcas de los dos teléfonos.",
+"Stop syncing on this phone? Your data stays here; it just won’t update with the other phone.":"¿Dejar de sincronizar en este teléfono? Tus datos se quedan aquí; solo dejarán de actualizarse con el otro teléfono.",
+"Erase all care items, logs and questions from this device? This cannot be undone.":"¿Borrar todos los cuidados, registros y preguntas de este dispositivo? Esto no se puede deshacer.",
+"That file doesn’t look like a care schedule backup.":"Ese archivo no parece una copia de seguridad del horario de cuidados.",
+"Join the shared schedule on this phone? It will switch to the shared schedule; anything already checked off here is kept.":"¿Unirse al horario compartido en este teléfono? Cambiará al horario compartido; se conserva todo lo que ya marcaste aquí.",
+"Baby Care Schedule":"Horario de cuidados del bebé",
+"Clonidine":"Clonidina",
+"New feeding bag + fresh formula":"Bolsa nueva + fórmula fresca",
+"Iron (ferrous sulfate)":"Hierro (sulfato ferroso)",
+"Supplement":"Suplemento",
+"Methadone":"Metadona",
+"Iatrogenic withdrawal":"Abstinencia iatrogénica",
+"Clears secretions":"Despeja las secreciones",
+"Food safety":"Seguridad de los alimentos",
+"Clean g-tube extension":"Limpiar la extensión de la sonda G",
+"Keeps the tube clean":"Mantiene limpia la sonda",
+"Gabapentin":"Gabapentina",
+"Neuroirritability":"Neuroirritabilidad",
+"Stop continuous feed":"Parar la alimentación continua",
+"Nutrition":"Nutrición",
+"Albuterol inhaler":"Albuterol inhalador",
+"Bolus feed":"Alimentación en bolo",
+"Flovent (fluticasone) inhaler":"Flovent (fluticasona) inhalador",
+"Lasix (furosemide)":"Lasix (furosemida)",
+"Fluid balance":"Balance de líquidos",
+"Vitamin D (cholecalciferol)":"Vitamina D (colecalciferol)",
+"Trach ties & g-tube site care":"Cintas de la traqueostomía y cuidado del sitio de la sonda G",
+"Skin and site care":"Cuidado de la piel y del sitio",
+"Melatonin":"Melatonina",
+"Insomnia":"Insomnio",
+"Start continuous feed":"Empezar la alimentación continua",
+"Chest PT (extra, as needed)":"Fisioterapia de pecho (extra, según necesidad)",
+"Extra session when he needs it":"Sesión extra cuando la necesite",
+"1-2-3 Cream":"Crema 1-2-3",
+"Apply topically as needed for skin care":"Aplicar sobre la piel según necesidad para el cuidado de la piel",
+"Albuterol nebulizer":"Albuterol nebulizador",
+"Inhale 1.25 mg (0.25 mL) via nebulizer every 4 hours as needed for wheezing":"Inhalar 1.25 mg (0.25 mL) por nebulizador cada 4 horas según necesidad para sibilancias",
+"Cholestyramine/Aquaphor ointment":"Ungüento de colestiramina/Aquaphor",
+"Apply topically as needed for skin care/diaper rash":"Aplicar sobre la piel según necesidad para el cuidado de la piel/rozadura de pañal",
+"Glycerin suppository":"Supositorio de glicerina",
+"Insert 0.5 suppository via rectum daily as needed for constipation":"Poner 0.5 supositorio por el recto una vez al día según necesidad para el estreñimiento",
+"Hydrocortisone injection (Solu-Cortef) — severe stress":"Hidrocortisona inyección (Solu-Cortef) — estrés grave",
+"0.5 mL intramuscularly into the anterolateral thigh for severe stress per sick plan":"0.5 mL intramuscular en la parte anterolateral del muslo para estrés grave, según el plan de enfermedad",
+"Hydrocortisone (Cortef) — stress dose":"Hidrocortisona (Cortef) — dosis de estrés",
+"Crush and dilute 5 mg (1 tablet) in 5 mL of water and give via g-tube 3 times a day for mild to moderate stress per sick plan. Continue until back to baseline for at least 24–48 hrs.":"Triturar y diluir 5 mg (1 tableta) en 5 mL de agua y dar por la sonda G 3 veces al día para estrés leve a moderado, según el plan de enfermedad. Continuar hasta que vuelva a su estado normal por al menos 24–48 horas.",
+"Simethicone (Mylicon)":"Simeticona (Mylicon)",
+"20 mg (0.3 mL) via g-tube every 6 hours as needed for flatulence":"20 mg (0.3 mL) por la sonda G cada 6 horas según necesidad para los gases",
+"Sodium chloride 3% nebulizer":"Cloruro de sodio 3% nebulizador",
+"Inhale 4 mL via nebulizer every 4 hours as needed for shortness of breath":"Inhalar 4 mL por nebulizador cada 4 horas según necesidad para la falta de aire",
+"Every 4–6 hours — more often if he sounds junky":"Cada 4–6 horas — más seguido si suena congestionado",
+"Every 4–6 hours, plus extra any time he sounds rattly or junky.":"Cada 4–6 horas, y extra cada vez que suene con flema o congestionado.",
+"Best before feeds or at least 30–60 minutes after, so he doesn’t spit up.":"Mejor antes de alimentarlo o al menos 30–60 minutos después, para que no vomite.",
+"Often done after his nebulizer so the mucus is looser. Suction after if needed.":"Suele hacerse después del nebulizador, cuando el moco está más suelto. Aspira después si hace falta.",
+"Use the positions and timing his respiratory therapist showed you.":"Usa las posiciones y los tiempos que te enseñó su terapeuta respiratorio.",
+"18 mcg (0.9 mL) via g-tube every 6 hours":"18 mcg (0.9 mL) por la sonda G cada 6 horas",
+"Part of his withdrawal plan — never stop it suddenly or skip doses.":"Es parte de su plan de abstinencia — nunca la suspendas de golpe ni te saltes dosis.",
+"Every 12 hours: 2 AM and 2 PM (changed Sat Dec 12 to cut down night wake-ups) — try to keep the timing steady.":"Cada 12 horas: 2 AM y 2 PM (cambió el sáb 12 de dic para despertarlo menos de noche) — trata de mantener el horario fijo.",
+"Can cause sleepiness; tell the team if he is unusually sleepy, pale or floppy.":"Puede dar sueño; avisa al equipo si está más dormido de lo normal, pálido o flácido.",
+"Very small dose (0.9 mL) — measure carefully.":"Dosis muy pequeña (0.9 mL) — mide con cuidado.",
+"New feeding bag every day at 2 AM. Formula is only good for 4 hours — toss the old bag and what is left, hang a new bag with 200 mL (50 mL/hr, VTBD 200 mL)":"Bolsa de alimentación nueva todos los días a las 2 AM. La fórmula solo dura 4 horas — tira la bolsa vieja y lo que quede, y cuelga una bolsa nueva con 200 mL (50 mL/hr, VTBD 200 mL)",
+"1.5 mg (1.5 mL) via g-tube four times daily":"1.5 mg (1.5 mL) por la sonda G cuatro veces al día",
+"Every 6 hours: 4 AM, 10 AM, 4 PM, 10 PM.":"Cada 6 horas: 4 AM, 10 AM, 4 PM, 10 PM.",
+"Follow the wean plan exactly — the dose changes over time, so double-check today’s dose every time.":"Sigue el plan de destete al pie de la letra — la dosis cambia con el tiempo, así que revisa la dosis de hoy cada vez.",
+"Never stop suddenly or give extra.":"Nunca la suspendas de golpe ni des de más.",
+"Call 911 if he is very hard to wake or his breathing is slow or shallow.":"Llama al 911 si cuesta mucho despertarlo o si respira lento o superficial.",
+"Tell the team about withdrawal signs: very fussy, sweating, sneezing, poor feeding, loose stools, tremors.":"Avisa al equipo si ves señales de abstinencia: mucha irritabilidad, sudor, estornudos, come mal, heces sueltas, temblores.",
+"Store it locked up and away from others.":"Guárdala bajo llave y lejos de otras personas.",
+"During / right after the 6 AM meds":"Durante / justo después de las medicinas de las 6 AM",
+"Do it during or right after the 6 AM meds.":"Hazlo durante o justo después de las medicinas de las 6 AM.",
+"Rinse with warm water (or what the team taught you), push water through with a syringe, and let it air dry.":"Enjuaga con agua tibia (o como te enseñó el equipo), pasa agua con una jeringa y deja secar al aire.",
+"Check it for cracks or a loose clamp. Swap in a spare if it looks worn.":"Revisa que no tenga grietas ni la pinza floja. Cámbiala por una de repuesto si se ve gastada.",
+"140 mg (2.8 mL) via g-tube three times daily":"140 mg (2.8 mL) por la sonda G tres veces al día",
+"Helps with irritability/nerve sensitivity — don’t stop suddenly.":"Ayuda con la irritabilidad/sensibilidad de los nervios — no la suspendas de golpe.",
+"Three times a day (6 AM, 2 PM, 10 PM), at the same times as hydrocortisone — give them back to back, no flush needed in between.":"Tres veces al día (6 AM, 2 PM, 10 PM), a las mismas horas que la hidrocortisona — dalas una tras otra, sin enjuagar entre ellas.",
+"Can cause sleepiness.":"Puede dar sueño.",
+"End the overnight pump feed — should total about 400 mL":"Terminar la alimentación nocturna con bomba — debe sumar unos 400 mL",
+"At 8 AM, stop the pump and note the total volume given (mL) when you check this off.":"A las 8 AM, para la bomba y anota el volumen total dado (mL) al marcar esto.",
+"Flush the g-tube after disconnecting.":"Enjuaga la sonda G después de desconectar.",
+"His first bolus feed is also at 8 AM — check his plan for whether it starts right away.":"Su primera alimentación en bolo también es a las 8 AM — revisa su plan para ver si empieza enseguida.",
+"4 puffs three times daily":"4 inhalaciones tres veces al día",
+"Every 8 hours: 2 AM, 10 AM, 6 PM (starting Sun Dec 13 so it lines up with clonidine at 2 AM). The team is weaning it, so expect more changes.":"Cada 8 horas: 2 AM, 10 AM, 6 PM (desde el dom 13 de dic para que coincida con la clonidina de las 2 AM). El equipo la está reduciendo, así que espera más cambios.",
+"Keep him upright or propped up, with the mask snug over nose and mouth.":"Mantenlo erguido o recostado, con la mascarilla bien ajustada sobre la nariz y la boca.",
+"Run the nebulizer until the mist stops (usually 5–10 minutes).":"Deja el nebulizador hasta que se acabe la neblina (normalmente 5–10 minutos).",
+"Can make his heart beat faster or make him jittery for a short while — common; tell the team if it seems a lot.":"Puede acelerarle el corazón o ponerlo tembloroso un rato — es común; avisa al equipo si te parece mucho.",
+"If both are due, give albuterol before the Flovent inhaler (confirm with the team).":"Si tocan los dos, da el albuterol antes del inhalador Flovent (confírmalo con el equipo).",
+"Rinse and air-dry the cup and mask after each use.":"Enjuaga y deja secar al aire el vasito y la mascarilla después de cada uso.",
+"135 mL over 2 hours — pump rate 67.5 mL/hr, VTBD 135 mL":"135 mL en 2 horas — velocidad de la bomba 67.5 mL/hr, VTBD 135 mL",
+"His bolus feeds are at 8 AM, 11 AM, 2 PM and 5 PM.":"Sus alimentaciones en bolo son a las 8 AM, 11 AM, 2 PM y 5 PM.",
+"Keep him upright or with his head raised during the feed and for about 30 minutes after.":"Mantenlo erguido o con la cabeza elevada durante la alimentación y unos 30 minutos después.",
+"Run the feed over the time his plan says — not faster.":"Pasa la alimentación en el tiempo que dice su plan — no más rápido.",
+"Vent or burp the g-tube if his team showed you how and he seems gassy or uncomfortable.":"Ventila la sonda G si su equipo te enseñó cómo y se ve con gases o incómodo.",
+"Stop and call the team if he vomits a lot, has a swollen hard belly, or seems in pain.":"Para y llama al equipo si vomita mucho, tiene la barriga hinchada y dura, o parece tener dolor.",
+"Just tap the circle — the usual amount is logged for you. Tap the feed itself if he took a different amount.":"Solo toca el círculo — la cantidad habitual se registra sola. Toca la alimentación si tomó una cantidad distinta.",
+"2 puffs two times daily":"2 inhalaciones dos veces al día",
+"Shake the inhaler, attach it to the spacer and put the mask snugly on his face.":"Agita el inhalador, conéctalo a la cámara espaciadora y pon la mascarilla bien ajustada en su cara.",
+"Press one puff, let him take about 5–6 breaths, then repeat for the second puff.":"Presiona una inhalación, deja que respire unas 5–6 veces y repite para la segunda.",
+"Give it after the albuterol nebulizer when both are due (confirm with the team).":"Dalo después del albuterol nebulizado cuando toquen los dos (confírmalo con el equipo).",
+"Wipe his mouth and face afterward — steroid inhalers can cause thrush (white patches in the mouth).":"Límpiale la boca y la cara después — los inhaladores con esteroides pueden causar candidiasis (manchas blancas en la boca).",
+"It’s a controller medicine — it won’t stop wheezing in the moment. Keep track of puffs used for refills.":"Es una medicina de control — no detiene las sibilancias en el momento. Lleva la cuenta de las inhalaciones usadas para pedir más a tiempo.",
+"16 mg (1.6 mL) via g-tube daily":"16 mg (1.6 mL) por la sonda G una vez al día",
+"A water pill — expect more wet diapers in the hours after the 8 AM dose.":"Es un diurético — espera más pañales mojados en las horas después de la dosis de las 8 AM.",
+"Tell the team if he has very few wet diapers, a dry mouth or a sunken soft spot.":"Avisa al equipo si tiene muy pocos pañales mojados, la boca seca o la mollera hundida.",
+"400 units (1 mL) via g-tube daily":"400 unidades (1 mL) por la sonda G una vez al día",
+"Small volume (1 mL) — make sure the full dose goes in (follow it with the feed or the next med).":"Volumen pequeño (1 mL) — asegúrate de que entre toda la dosis (sigue con la alimentación o la siguiente medicina).",
+"Once a day at 8 AM.":"Una vez al día a las 8 AM.",
+"Daily cleaning — trach ties and g-tube site":"Limpieza diaria — cintas de la traqueostomía y sitio de la sonda G",
+"Two people for trach tie changes: one holds the trach the whole time.":"Dos personas para cambiar las cintas: una sostiene la traqueostomía todo el tiempo.",
+"One finger should fit snugly under the ties.":"Debe caber un dedo ajustado debajo de las cintas.",
+"Clean around the stoma and g-tube site with what the team taught you, then dry well.":"Limpia alrededor del estoma y del sitio de la sonda G como te enseñó el equipo, y luego seca bien.",
+"Watch for redness, swelling, bleeding, bad smell or drainage — call the team if you see it.":"Fíjate si hay enrojecimiento, hinchazón, sangrado, mal olor o secreción — llama al equipo si lo ves.",
+"55.5 mg (3.7 mL) via g-tube daily":"55.5 mg (3.7 mL) por la sonda G una vez al día",
+"Can turn stool dark green or black — that’s expected.":"Puede poner las heces verde oscuro o negras — es lo esperado.",
+"It’s sticky — make sure the feed or a flush follows it so it doesn’t sit in the tube.":"Es pegajoso — asegúrate de que después pase la alimentación o un enjuague para que no se quede en la sonda.",
+"Can cause constipation; note it in the log if it happens.":"Puede causar estreñimiento; anótalo en el registro si pasa.",
+"Keep it out of reach — iron overdose is dangerous for children.":"Mantenlo fuera del alcance — una sobredosis de hierro es peligrosa para los niños.",
+"0.5 mg (0.5 mL) via g-tube at bedtime":"0.5 mg (0.5 mL) por la sonda G a la hora de dormir",
+"Given at bedtime (8 PM) — pair it with a calm, consistent bedtime routine.":"Se da a la hora de dormir (8 PM) — acompáñala con una rutina de sueño tranquila y constante.",
+"50 mL/hr for 8 hours (400 mL total) — hang only 4 hours (200 mL) of formula at a time":"50 mL/hr por 8 horas (400 mL en total) — cuelga solo 4 horas (200 mL) de fórmula a la vez",
+"Overnight continuous feed runs 10 PM – 6 AM on the pump at 50 mL/hr (400 mL). Swap in fresh formula at 2 AM — it is only good for 4 hours.":"La alimentación continua nocturna va de 10 PM a 6 AM con la bomba a 50 mL/hr (400 mL). Cambia a fórmula fresca a las 2 AM — solo dura 4 horas.",
+"Double-check the pump rate against his plan every time you start it.":"Revisa la velocidad de la bomba contra su plan cada vez que la enciendas.",
+"Keep his head raised while the feed is running.":"Mantén su cabeza elevada mientras pasa la alimentación.",
+"Check the connection and tube placement before starting, and check on the pump during the night.":"Revisa la conexión y la posición de la sonda antes de empezar, y revisa la bomba durante la noche.",
+"Only hang as much formula as his plan allows at one time, and change the bag/tubing as instructed.":"Cuelga solo la fórmula que su plan permite a la vez, y cambia la bolsa/los tubos como te indicaron.",
+"Ativan (lorazepam)":"Ativan (lorazepam)",
+"Hydrocortisone":"Hidrocortisona",
+"Skin irritation":"Irritación de la piel",
+"Clean the area and pat it dry, then apply a thin layer.":"Limpia el área y sécala con toquecitos, luego aplica una capa fina.",
+"Note in the log when and where you used it.":"Anota en el registro cuándo y dónde la usaste.",
+"Only for wheezing — this is a half dose (0.25 mL), different from his scheduled 0.5 mL dose. Double-check which vial/amount you draw up.":"Solo para sibilancias — esta es media dosis (0.25 mL), distinta de su dosis programada de 0.5 mL. Revisa bien qué ampolla/cantidad preparas.",
+"At least 4 hours apart. This app shows when the 4-hour gap ends.":"Al menos 4 horas entre dosis. Esta app muestra cuándo terminan las 4 horas.",
+"He also gets scheduled albuterol every 8 hours — log as-needed doses so the team can see the total.":"También recibe albuterol programado cada 8 horas — registra las dosis según necesidad para que el equipo vea el total.",
+"If he needs it often or it doesn’t help, call the team.":"Si lo necesita seguido o no le ayuda, llama al equipo.",
+"For the diaper area — clean gently, pat dry, then apply.":"Para el área del pañal — limpia con suavidad, seca con toquecitos y luego aplica.",
+"Change diapers promptly to protect the skin.":"Cambia los pañales pronto para proteger la piel.",
+"Constipation":"Estreñimiento",
+"He gets half a suppository — cut it as instructed.":"Le toca medio supositorio — córtalo como te indicaron.",
+"Lubricate the tip, insert gently, and hold his bottom together for a minute.":"Lubrica la punta, ponlo con suavidad y junta sus nalgas por un minuto.",
+"No more than once a day. Log it so you know when it was last used.":"No más de una vez al día. Regístralo para saber cuándo se usó por última vez.",
+"Adrenal insufficiency":"Insuficiencia suprarrenal",
+"Never skip this one — his body needs it for adrenal insufficiency.":"Nunca te saltes esta — su cuerpo la necesita por la insuficiencia suprarrenal.",
+"It’s a suspension: shake well before drawing up 0.5 mL.":"Es una suspensión: agita bien antes de sacar 0.5 mL.",
+"If he is sick, has a fever, is vomiting or can’t keep a dose down, call the team — he may need a higher “stress dose”.":"Si está enfermo, tiene fiebre, vomita o no retiene una dosis, llama al equipo — puede necesitar una “dosis de estrés” más alta.",
+"Ask the team whether you should have an emergency letter or injection plan.":"Pregunta al equipo si debes tener una carta de emergencia o un plan de inyección.",
+"Every 8 hours: 6 AM, 2 PM, 10 PM.":"Cada 8 horas: 6 AM, 2 PM, 10 PM.",
+"Gas retention":"Retención de gases",
+"For gas — shake well, 0.3 mL via g-tube.":"Para los gases — agita bien, 0.3 mL por la sonda G.",
+"At least 6 hours apart.":"Al menos 6 horas entre dosis.",
+"For shortness of breath — 4 mL in the nebulizer, at least 4 hours apart.":"Para la falta de aire — 4 mL en el nebulizador, al menos 4 horas entre dosis.",
+"It often makes him cough — that helps loosen mucus. Have suction ready if the team taught you.":"Suele hacerlo toser — eso ayuda a aflojar el moco. Ten la aspiración lista si el equipo te enseñó.",
+"Ask the team whether to give albuterol first.":"Pregunta al equipo si hay que dar el albuterol primero.",
+"Dose per his wean plan (it changes as he weans)":"Dosis según su plan de destete (cambia a medida que se reduce)",
+"Every 12 hours (8 AM, 8 PM) until Sat Dec 12 — then once a day (every 24 hours).":"Cada 12 horas (8 AM, 8 PM) hasta el sáb 12 de dic — después una vez al día (cada 24 horas).",
+"Never stop suddenly.":"Nunca la suspendas de golpe.",
+"scheduled":"programado",
+"“On time” means within 30 minutes of the scheduled time.":"“A tiempo” significa dentro de 30 minutos de la hora programada.",
+"Wash your hands first.":"Lávate las manos primero.",
+"Check the “5 rights”: right baby, right medicine, right dose (in mL), right time, right way (g-tube, nebulizer, inhaler, skin, rectal).":"Revisa los “5 correctos”: bebé correcto, medicina correcta, dosis correcta (en mL), hora correcta, vía correcta (sonda G, nebulizador, inhalador, piel, rectal).",
+"Read the label against this list every time — several medicines come as similar-looking liquids.":"Compara la etiqueta con esta lista cada vez — varias medicinas son líquidos que se parecen.",
+"Use the oral syringe that came with the medicine and draw up exactly the mL on the label. Never use kitchen spoons.":"Usa la jeringa oral que vino con la medicina y saca exactamente los mL de la etiqueta. Nunca uses cucharas de cocina.",
+"Mark it done in this app right away so nobody gives it twice.":"Márcala como hecha en esta app enseguida para que nadie la dé dos veces.",
+"If a dose is missed or vomited, don’t double up — ask the team or pharmacist what to do.":"Si se salta o vomita una dosis, no des doble — pregunta al equipo o al farmacéutico qué hacer.",
+"If his feed is running, you can use the feed to push meds through — no separate water flush needed.":"Si su alimentación está pasando, puedes usarla para empujar las medicinas — no hace falta enjuagar con agua aparte.",
+"No feed running? Flush with water (the amount your team taught you) when you’re done.":"¿No hay alimentación pasando? Enjuaga con agua (la cantidad que te enseñó tu equipo) al terminar.",
+"You can give meds back to back — no flushing or cleaning between each one. Just give them one syringe at a time (don’t mix them in one syringe).":"Puedes dar las medicinas una tras otra — sin enjuagar ni limpiar entre cada una. Solo dalas una jeringa a la vez (no las mezcles en una jeringa).",
+"Push slowly and gently. If you feel resistance, stop — don’t force it.":"Empuja despacio y con suavidad. Si sientes resistencia, para — no fuerces.",
+"If the tube seems blocked, try a gentle warm-water flush; if it stays blocked, call the team.":"Si la sonda parece tapada, prueba un enjuague suave con agua tibia; si sigue tapada, llama al equipo.",
+"Check the tube site for redness, leaking or swelling.":"Revisa el sitio de la sonda por si hay enrojecimiento, fugas o hinchazón.",
+"8 AM and 8 PM: breathing treatments usually go first — albuterol nebulizer, then Flovent inhaler — then the g-tube medicines. Confirm this order with the team.":"8 AM y 8 PM: los tratamientos respiratorios suelen ir primero — albuterol nebulizado, luego inhalador Flovent — y después las medicinas por la sonda G. Confirma este orden con el equipo.",
+"6 AM, 2 PM and 10 PM: gabapentin and hydrocortisone are due together — give them back to back, no flush needed in between.":"6 AM, 2 PM y 10 PM: la gabapentina y la hidrocortisona tocan juntas — dalas una tras otra, sin enjuagar entre ellas.",
+"Use “Mark all done” on the Today tab only after every medicine at that time has actually been given.":"Usa “Marcar todo hecho” en la pestaña Hoy solo después de haber dado de verdad todas las medicinas de esa hora.",
+"Call 911 for trouble breathing that doesn’t improve with his treatments, blue or gray color, very hard to wake, slow or shallow breathing, or a seizure.":"Llama al 911 si tiene dificultad para respirar que no mejora con sus tratamientos, color azul o gris, cuesta mucho despertarlo, respira lento o superficial, o tiene una convulsión.",
+"Call the care team for fever, repeated vomiting, fewer wet diapers, unusual sleepiness or fussiness, or any dosing mistake.":"Llama al equipo médico por fiebre, vómitos repetidos, menos pañales mojados, sueño o irritabilidad fuera de lo normal, o cualquier error con una dosis.",
+"Keep the pharmacy and care team phone numbers saved in your phone.":"Guarda en tu teléfono los números de la farmacia y del equipo médico.",
+"The in-page reminders only work while this page is open on your screen or in a background tab — and notifications are currently blocked for this site in your browser settings. Phones often pause pages when the screen locks, so":"Los recordatorios de la página solo funcionan mientras esta página está abierta en tu pantalla o en una pestaña de fondo — y ahora mismo las notificaciones están bloqueadas para este sitio en los ajustes de tu navegador. Los teléfonos suelen pausar las páginas al bloquearse la pantalla, así que",
+"Hydrocortisone injection (Solu-Cortef)":"Hidrocortisona inyección (Solu-Cortef)",
+"Hydrocortisone (Cortef)":"Hidrocortisona (Cortef)",
+"severe stress":"estrés grave",
+"stress dose":"dosis de estrés",
+"Chest PT (extra":"Fisioterapia de pecho (extra",
+"as needed)":"según necesidad)",
+"Albuterol":"Albuterol",
+"Vitamin D":"Vitamina D",
+"Iron":"Hierro",
+"Start continuous feed (bag 1)":"Empezar la alimentación continua (bolsa 1)",
+"Feeds":"Alimentaciones",
+"Edit entry":"Editar registro",
+"Change time / amount":"Cambiar hora / cantidad",
+"Edit":"Editar",
+"Start sharing from this phone":"Empezar a compartir desde este teléfono",
+"Join with a code from another phone":"Unirse con un código de otro teléfono",
+"Change Firebase settings":"Cambiar los ajustes de Firebase",
+"Status":"Estado",
+"Sync code":"Código de sincronización",
+"Share code / link with the other phone":"Compartir código / enlace con el otro teléfono",
+"Stop syncing on this phone":"Dejar de sincronizar en este teléfono",
+"Off":"Apagado",
+"Connecting…":"Conectando…",
+"Synced ✓":"Sincronizado ✓",
+"Offline — will sync when back online":"Sin conexión — se sincronizará al volver la conexión",
+"Could not unlock the shared data — check the sync code.":"No se pudieron abrir los datos compartidos — revisa el código de sincronización.",
+"No databaseURL found. Create a Realtime Database first (Build → Realtime Database), then copy the config again.":"No se encontró databaseURL. Primero crea una Realtime Database (Build → Realtime Database) y luego copia la configuración otra vez.",
+"Date":"Fecha",
+"Done at":"Hecho a las",
+"Item":"Elemento",
+"Diaper":"Pañal",
+"done":"hecho",
+"wet":"mojado",
+"dirty":"sucio",
+"both":"ambos",
+"Join the baby care schedule:":"Únete al horario de cuidados del bebé:",
+"Check off in the app:":"Márcalo en la app:",
+"Baby care":"Cuidados del bebé",
+"x":"x",
+"Language / Idioma":"Language / Idioma"};
+const TM = '\\d{1,2}:\\d\\d [AP]M', T_ = x => tr1(x);
+const ESRX = [
+  [/^[\d.]+ ?(mL|mg|mcg|h|m)(\/hr)?$/, '$&'], [new RegExp('^'+TM+'$'), '$&'], [/^\d+h( \d+m)?$|^\d+m$/, '$&'],
+  [/^([\d.]+) puffs?$/, (_, n) => n+(n==='1'?' inhalación':' inhalaciones')], [/^([\d.]+) hrs?$/, '$1 h'], [/^([\d.]+) units$/, '$1 unidades'],
+  [/^(\d+) of (\d+) done$/, '$1 de $2 hechos'], [/^(\d+) wet$/, (_, n) => n+(n==='1'?' mojado':' mojados')], [/^(\d+) dirty$/, (_, n) => n+(n==='1'?' sucio':' sucios')],
+  [/^(\d+) overdue$/, (_, n) => n+(n==='1'?' atrasado':' atrasados')], [/^(\d+) left$/, (_, n) => n+(n==='1'?' pendiente':' pendientes')], [/^(\d+) skipped$/, (_, n) => n+(n==='1'?' omitido':' omitidos')],
+  [/^(\d+) due now$/, '$1 tocan ahora'], [/^last (.+?)( ·)?$/, (_, a, b) => 'último '+T_(a)+(b||'')],
+  [/^in (\d.*)$/, 'en $1'], [/^(\d.*) overdue$/, '$1 de atraso'], [/^(\d.*) late$/, '$1 tarde'], [/^(\d.*) early$/, '$1 antes'], [/^(\d.*) ago$/, 'hace $1'],
+  [/^Done (\d.*)$/, 'Hecho $1'], [/^Skipped (\d.*)$/, 'Omitido $1'], [/^Last given (.+)$/, (_, a) => 'Última vez: '+T_(a)],
+  [new RegExp('^(Today|Yesterday|Tomorrow) ('+TM+')$'), (_, d, t) => ES[d]+' '+t], [new RegExp('^next ('+TM+')( tomorrow)?$'), (_, t, m) => 'sigue '+t+(m?' mañana':'')],
+  [new RegExp('^(.+) ('+TM+')$'), (_, a, t) => T_(a)+' '+t],
+  [/^(.+)’s Care Schedule$/, 'Horario de cuidados de $1'], [/^About (.+)$/, 'Sobre $1'],
+  [/^Mark done (.+)$/, (_, a) => 'Marcar hecho: '+T_(a)], [/^Undo (.+)$/, (_, a) => 'Deshacer: '+T_(a)],
+  [/^(.+) and (\d+) more$/, (_, a, n) => T_(a)+' y '+n+' más'], [new RegExp('^(.+) \\(('+TM+')\\)$'), (_, a, t) => T_(a)+' ('+t+')'],
+  [/^Remove the last diaper \((\w+)\)\?$/, (_, k) => '¿Quitar el último pañal ('+({wet:'mojado',dirty:'sucio',both:'ambos'}[k]||k)+')?'],
+  [/^Mark these (\d+) as done now\?$/, '¿Marcar estos $1 como hechos ahora?'],
+  [/^(\d+) times? a day:( .+)?$/, (_, n, t) => n+(n==='1'?' vez':' veces')+' al día:'+(t||'').replace(/ — note: ([\d.]+)h doesn’t divide evenly into 24h, so the last gap of the day is shorter\./, ' — nota: $1 h no divide exactamente las 24 h, así que el último intervalo del día es más corto.')], [/^(\d+)× a day$/, '$1× al día'], [/^at least ([\d.]+)h apart$/, 'al menos $1 h entre dosis'],
+  [/^Every ([\d.]+)h from( .+)?$/, (_, n, t) => 'Cada '+n+' h desde las'+(t||'')], [/^Every ([\d.]+)h$/, 'Cada $1 h'], [/^·? ?scheduled (.+?)( ·)?$/, (_, t, b) => (_[0]==='·'?'· ':'')+'programado '+t+(b||'')],
+  [/^· (.+)$/, (_, a) => '· '+T_(a)], [/^• (.+)$/, (_, a) => '• '+T_(a)], [/^“(.+)”$/, '“$1”'],
+  [/^(\p{Extended_Pictographic}\uFE0F?) (.+)$/u, (_, e, a) => e+' '+T_(a)],
+  [/^Delete “(.+)”\? Past log entries are kept\.$/, (_, a) => '¿Eliminar “'+T_(a)+'”? Los registros anteriores se conservan.'],
+  [/^Undo “(.+)” at (.+)\?$/, (_, a, t) => '¿Deshacer “'+T_(a)+'” de las '+t+'?'],
+  [/^Link copied:$/, 'Enlace copiado:'], [/^Care due: (.+)$/, (_, a) => 'Toca: '+a.split(', ').map(T_).join(', ')],
+  [/^Start sharing\? This phone’s schedule and log will be uploaded \(encrypted\) to your Firebase\.$/, '¿Empezar a compartir? El horario y el registro de este teléfono se subirán (cifrados) a tu Firebase.'],
+  [/^Keep everything you already have and just ADD the (\d+) new item\(s\) from this file\?$/, '¿Conservar todo lo que ya tienes y solo AGREGAR los $1 elemento(s) nuevos de este archivo?'],
+  [/^\(nothing new\)$/, '(nada nuevo)'], [/^OK = add new items only\.  Cancel = more options\.$/, 'Aceptar = agregar solo lo nuevo.  Cancelar = más opciones.'],
+  [/^Replace EVERYTHING on this device \(care items, log and questions\) with this file \((\d+) care items\)\? This erases what you have logged\.$/, '¿Reemplazar TODO en este dispositivo (cuidados, registro y preguntas) con este archivo ($1 cuidados)? Esto borra lo que has registrado.'],
+  [/^Problem: (.*)$/, 'Problema: $1'], [/^Could not load (.+)$/, 'No se pudo cargar $1'], [/^since (.+)$/, 'desde $1'], [/^Due: (.+)$/, (_, a) => 'Toca: '+a.split(', ').map(T_).join(', ')], [/^(.+) care$/, 'Cuidados de $1'],
+  [/^(.+) \(as needed\)$/, (_, a) => T_(a)+' (según necesidad)'], [/^(.+) \(paused\)$/, (_, a) => T_(a)+' (en pausa)'],
+];
+/*ES_END*/
+const MISS = new Set();
+function tr0(p){
+  if (Object.prototype.hasOwnProperty.call(ES, p)) return ES[p];
+  for (const [re, to] of ESRX) if (re.test(p)) return p.replace(re, to);
+  return null;
+}
+function tr1(p){
+  if (!p || !/[A-Za-z]/.test(p)) return p;
+  const r = tr0(p); if (r!=null) return r;
+  if (/ — |, /.test(p)) { let hit = false; const out = p.split(/( — |, )/).map((x,i) => { if (i%2) return x; const y = tr0(x.trim()); if (y==null) { if (/[A-Za-z]/.test(x)) MISS.add(x.trim()); return x; } hit = true; return y; }).join(''); if (hit) return out; }
+  MISS.add(p); return p;
+}
+function tx(s){
+  if (LANG!=='es' || s==null) return s;
+  s = String(s); const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core) return s;
+  return m[1] + core.split(/( · |\n+)/).map((x,i) => i%2 ? x : x.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_,a,b,c) => a+tr1(b)+c)).join('') + m[3];
+}
+const TXSEEN = new WeakMap();
+function txNode(root){
+  if (LANG!=='es') return;
+  const one = n => { const v = n.nodeValue; if (TXSEEN.get(n)===v) return; const t = tx(v); TXSEEN.set(n, t); if (t!==v) n.nodeValue = t; };
+  if (root.nodeType===3) { const pe = root.parentElement; if (pe && !pe.closest('script,style,textarea,[data-notx]')) one(root); return; }
+  if (root.nodeType!==1 || root.closest('script,style,[data-notx]')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement.closest('script,style,textarea,[data-notx]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  for (let n; (n = w.nextNode());) one(n);
+  for (const el of [root, ...root.querySelectorAll('[placeholder],[aria-label]')]) for (const a of ['placeholder','aria-label']) if (el.hasAttribute && el.hasAttribute(a)) { const v = el.getAttribute(a), t = tx(v); if (t!==v) el.setAttribute(a, t); }
+}
+if (LANG==='es') {
+  new MutationObserver(ms => { for (const m of ms) { if (m.type==='characterData') txNode(m.target); else m.addedNodes.forEach(txNode); } })
+    .observe(document.documentElement, {childList:true, subtree:true, characterData:true});
+  for (const k of ['alert','confirm','prompt']) { const f = window[k].bind(window); window[k] = (msg, ...r) => f(tx(msg), ...r); }
+  document.addEventListener('DOMContentLoaded', () => txNode(document.body)); setTimeout(() => txNode(document.body), 0);
+}
+function setLang(l){ localStorage.setItem('nicu-lang', l); location.reload(); }
 const ONTIME = 30; // minutes either side of the scheduled time that still counts as "on time"
 
 /* ---------- state ---------- */
@@ -376,7 +851,7 @@ const nowMin = () => { const d = new Date(); return d.getHours()*60+d.getMinutes
 const nowHHMM = () => hhmm(nowMin());
 function dayName(k){ const t = today(); return k===t ? 'Today' : k===shiftDay(t,-1) ? 'Yesterday' : k===shiftDay(t,1) ? 'Tomorrow' : null; }
 function fmtDate(k){
-  const base = dparse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const base = dparse(k).toLocaleDateString(LOCALE,{weekday:'short',month:'short',day:'numeric'});
   return dayName(k) ? dayName(k)+' · '+base : base;
 }
 function dur(mins){ mins = Math.abs(Math.round(mins)); const h = Math.floor(mins/60), m = mins%60; return h ? h+'h'+(m?' '+m+'m':'') : m+'m'; }
@@ -440,7 +915,7 @@ function timing(e, date){
   const d = Math.round((e.at - atFor(date, e.slot))/60000);
   return Math.abs(d) <= ONTIME ? {ok:true, text:'on time'} : {ok:false, text:dur(d)+(d>0?' late':' early')};
 }
-function whenText(ts){ const k = dkey(new Date(ts)); return (dayName(k) || dparse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'}))+' '+fmtTs(ts); }
+function whenText(ts){ const k = dkey(new Date(ts)); return (dayName(k) || dparse(k).toLocaleDateString(LOCALE,{month:'short',day:'numeric'}))+' '+fmtTs(ts); }
 function setEntry(date, patch, existing){
   const list = S.log[date] || (S.log[date] = []);
   if (existing) Object.assign(existing, patch, {u:Date.now()}); else list.push(Object.assign({id:uid(), u:Date.now()}, patch));
@@ -459,7 +934,7 @@ const skey = s => s.item.id+'|'+s.time;
 function render(animate){
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab===tab));
   $('#title').textContent = TITLES[tab];
-  const long = new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  const long = new Date().toLocaleDateString(LOCALE,{weekday:'long',month:'long',day:'numeric'});
   $('#eyebrow').textContent = (S.settings.baby ? S.settings.baby+' · ' : '') + long;
   document.title = S.settings.baby ? S.settings.baby+'’s Care Schedule' : 'Baby Care Schedule';
   const main = $('#main');
@@ -500,13 +975,13 @@ function calDialog(){
   const firstDay = [...Object.keys(S.log).filter(k => S.log[k].length), ...Object.keys(S.diapers||{})].sort()[0] || today();
   const draw = () => {
     const y = m.getFullYear(), mo = m.getMonth(), first = new Date(y, mo, 1).getDay(), n = new Date(y, mo+1, 0).getDate(), td = today();
-    let g = ['S','M','T','W','T','F','S'].map(x => `<div class="dow">${x}</div>`).join('') + '<div></div>'.repeat(first);
+    let g = (LANG==='es' ? ['D','L','M','X','J','V','S'] : ['S','M','T','W','T','F','S']).map(x => `<div class="dow" data-notx>${x}</div>`).join('') + '<div></div>'.repeat(first);
     for (let i = 1; i <= n; i++) {
       const d = `${y}-${String(mo+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
       const st = d < td && d >= firstDay ? dayStat(d) : d===td ? (S.log[d]&&S.log[d].length ? 'part' : '') : '';
       g += `<button type="button" class="d ${st} ${d===td?'today':''} ${d===viewDate?'sel':''} ${d>td?'future':''}" data-d="${d}">${i}<i></i></button>`;
     }
-    $('#calbody', dlg).innerHTML = `<div class="mhead"><button type="button" data-m="-1">‹</button><b>${m.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button type="button" data-m="1">›</button></div><div class="grid">${g}</div>`;
+    $('#calbody', dlg).innerHTML = `<div class="mhead"><button type="button" data-m="-1">‹</button><b>${m.toLocaleDateString(LOCALE,{month:'long',year:'numeric'})}</b><button type="button" data-m="1">›</button></div><div class="grid">${g}</div>`;
   };
   openDlg(`<div class="cal"><div id="calbody"></div>
     <div class="legend"><span><i style="background:var(--ok)"></i>All done</span><span><i style="background:var(--due)"></i>Some</span><span><i style="background:var(--late)"></i>None logged</span></div></div>
@@ -866,13 +1341,13 @@ function icsFile(){
   const lead = Number(S.settings.lead)||0, d = today().replace(/-/g,''), groups = {};
   for (const it of S.items.filter(i => i.active && i.mode!=='prn')) for (const t of slotTimes(it)) (groups[t] = groups[t]||[]).push(it);
   const x = v => String(v).replace(/[\\;,]/g, m => '\\'+m).replace(/\n/g,'\\n');
-  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//baby-care-schedule//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+x((S.settings.baby||'Baby')+' care')];
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//baby-care-schedule//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+x(tx((S.settings.baby||'Baby')+' care'))];
   for (const t of Object.keys(groups).sort()) {
     const its = groups[t], hm = t.replace(':','');
     L.push('BEGIN:VEVENT', 'UID:care-'+hm+'@baby-care-schedule', 'DTSTAMP:'+d+'T000000', 'DTSTART:'+d+'T'+hm+'00', 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      'SUMMARY:'+x(its.map(i => i.name.replace(/\s*\(.*?\)/g,'')).join(', ')),
-      'DESCRIPTION:'+x(its.map(i => '• '+i.name+(i.details?' — '+i.details:'')).join('\n')+'\n\nCheck off in the app: '+location.origin+location.pathname),
-      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x('Due: '+its.map(i => i.name).join(', ')),'TRIGGER:-PT'+lead+'M','END:VALARM','END:VEVENT');
+      'SUMMARY:'+x(its.map(i => tx(i.name).replace(/\s*\(.*?\)/g,'')).join(', ')),
+      'DESCRIPTION:'+x(its.map(i => '• '+tx(i.name)+(i.details?' — '+tx(i.details):'')).join('\n')+'\n\n'+tx('Check off in the app:')+' '+location.origin+location.pathname),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+x(tx('Due: '+its.map(i => i.name).join(', '))),'TRIGGER:-PT'+lead+'M','END:VALARM','END:VEVENT');
   }
   L.push('END:VCALENDAR');
   return L.join('\r\n');
@@ -995,7 +1470,9 @@ function renderNotes(){
 function renderSettings(){
   const st = S.settings;
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  $('#main').innerHTML = `<h2>Baby</h2>
+  $('#main').innerHTML = `<h2 data-notx>Language · Idioma</h2>
+    <div class="card" data-notx><div class="seg"><button class="${LANG==='en'?'on':''}" data-act="lang" data-l="en">English</button><button class="${LANG==='es'?'on':''}" data-act="lang" data-l="es">Español</button></div></div>
+    <h2>Baby</h2>
     <div class="card"><label>Name (optional, stays on this device)<input id="baby" value="${esc(st.baby)}" placeholder="e.g. Leo"></label></div>
     <h2>Reminders</h2>
     <div class="list">
@@ -1186,12 +1663,13 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act],[data-tab]');
   if (!b) return;
   const act = b.dataset.act, slots = $('#main')._slots;
+  if (act==='lang') return setLang(b.dataset.l || (LANG==='es' ? 'en' : 'es'));
   if (!act || act==='goto') { tab = b.dataset.tab; if (tab==='today') viewDate = today(); window.scrollTo(0,0); return render(true); }
   if (act==='cal') return calDialog();
   if (act==='fbcfg') return fbDialog();
   if (act==='synccreate') { if (!confirm('Start sharing? This phone’s schedule and log will be uploaded (encrypted) to your Firebase.')) return; localStorage.setItem('nicu-sync-code', Sync.newCode()); S.itemsAt = Date.now(); save(); Sync.start(); return; }
   if (act==='syncjoin') { const c = prompt('Enter the sync code from the other phone:'); if (!c) return; if (!confirm('Join? This phone will switch to the shared schedule. Check-offs from both phones are kept.')) return; S.itemsAt = 0; localStorage.setItem('nicu-sync-code', c.trim().toUpperCase()); save(); Sync.start(); return; }
-  if (act==='syncshare') { const url = location.origin+location.pathname+'#join='+encodeURIComponent(Sync.code())+'&fb='+encodeURIComponent(btoa(JSON.stringify(Sync.cfg()))); const txt = 'Join the baby care schedule: '+url; if (navigator.share) navigator.share({text:txt}).catch(()=>{}); else { navigator.clipboard && navigator.clipboard.writeText(url); alert('Link copied:\n'+url); } return; }
+  if (act==='syncshare') { const url = location.origin+location.pathname+'#join='+encodeURIComponent(Sync.code())+'&fb='+encodeURIComponent(btoa(JSON.stringify(Sync.cfg()))); const txt = tx('Join the baby care schedule:')+' '+url; if (navigator.share) navigator.share({text:txt}).catch(()=>{}); else { navigator.clipboard && navigator.clipboard.writeText(url); alert('Link copied:\n'+url); } return; }
   if (act==='syncstop') { if (confirm('Stop syncing on this phone? Your data stays here; it just won’t update with the other phone.')) Sync.stop(); return; }
   if (act==='profile') return profileDialog();
   if (act==='ics') { const f = new File([icsFile()], 'care-reminders.ics', {type:'text/calendar'}); const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = 'care-reminders.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
@@ -1259,11 +1737,11 @@ function download(name, text, type){
 }
 function toCSV(){
   const q = v => '"'+String(v ?? '').replace(/"/g,'""')+'"';
-  const rows = [['Date','Scheduled','Done at','Item','Type','Status','Amount (mL)','Note']];
+  const rows = [['Date','Scheduled','Done at','Item','Type','Status','Amount (mL)','Note'].map(tx)];
   for (const d of Object.keys(S.log).sort())
     for (const e of S.log[d].slice().sort((a,b)=>a.at-b.at))
-      rows.push([d, e.slot||'', e.status==='done'?fmtTs24(e.at):'', e.name, CATS[e.cat].label, e.status, e.amount||'', e.note||'']);
-  for (const d of Object.keys(S.diapers||{}).sort()) for (const x of S.diapers[d]) rows.push([d, '', fmtTs24(x.t), 'Diaper ('+x.k+')', 'Diaper', 'done', '', '']);
+      rows.push([d, e.slot||'', e.status==='done'?fmtTs24(e.at):'', tx(e.name), tx(CATS[e.cat].label), tx(e.status), e.amount||'', e.note||'']);
+  for (const d of Object.keys(S.diapers||{}).sort()) for (const x of S.diapers[d]) rows.push([d, '', fmtTs24(x.t), tx('Diaper')+' ('+tx(x.k)+')', tx('Diaper'), tx('done'), '', '']);
   return rows.map(r => r.map(q).join(',')).join('\r\n');
 }
 
@@ -1373,7 +1851,7 @@ function chime(){
     });
   } catch(e){}
 }
-function remind(title, body, force){
+function remind(title, body, force){ title = tx(title); body = tx(body);
   if (S.settings.sound || force) chime();
   if ('Notification' in window && Notification.permission==='granted') { try { new Notification(title, {body, tag:title+body}); return; } catch(e){} }
   if (force) alert(title+'\n'+body);
@@ -1420,6 +1898,7 @@ if (location.hash.startsWith('#join=')) {
 S = load(); lastShared = JSON.stringify([S.items, S.profile, S.questions, S.settings.baby]); // startup fixes then count as new, so sync spreads them
 fillUses(); fixWeans(); fixFeeds(); fixFeeds2(); fixFeeds3(); fixCare1(); fixProfile(); fixWeans2(); fixWeans3(); fixAlb1(); fixNight1(); fixNight2(); fixNight3(); fixFeeds4(); fixCards1(); fixAlb2(); fixAlb3(); fixBag1(); fixNight4(); fixNight5(); fixRemind1(); fixRemind2(); fixDischarge1(); viewDate = today();
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+document.querySelector('.langbtn').textContent = LANG==='es' ? 'EN' : 'ES';
 tick.last = nowHHMM(); barSizes(); render(true); tick(); setInterval(tick, 15000);
 if (location.search) history.replaceState(null, '', location.pathname);
 if (localStorage.getItem('nicu-join')) { localStorage.removeItem('nicu-join'); S.itemsAt = 0; localStorage.setItem(KEY, JSON.stringify(S)); }
