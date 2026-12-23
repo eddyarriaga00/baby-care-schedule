@@ -276,6 +276,10 @@ html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
   body.today .split{display:grid;grid-template-columns:minmax(300px,2fr) 3fr;gap:28px;align-items:start}
   body.today .side{display:flex;position:sticky;top:calc(var(--hh,60px) + 12px)}
   body.today .side.free{position:static}
+  .side.t1 .summary{display:none}
+  .side.t2 .next li{padding:6px 0} .side.t2 .next .tile{width:26px;height:26px;font-size:14px} .side.t2 .next .when{font-size:22px}
+  .side.t2 .next li:nth-child(n+5){display:none}
+  .side.t2 .next ul:has(li:nth-child(5)):after{content:"+ more in the timeline →";display:block;font-size:13px;color:var(--muted);padding-top:6px}
   body.today .tl>.ghead:first-child,body.today .tl>.nowline:first-child{margin-top:4px}
   .side .next ul{display:block} .side .next li{border-bottom:.5px solid var(--line)} .side .next li:last-child{border-bottom:0}
   .side .next .chips{display:none}
@@ -314,7 +318,7 @@ html,body{overflow-x:clip;touch-action:pan-y pinch-zoom}
 <script>
 'use strict';
 const KEY = 'nicu-care-v1';
-const VERSION = '2026-12-21.1'; // bump on every release so open pages pick it up
+const VERSION = '2026-12-23.1'; // bump on every release so open pages pick it up
 const CATS = {
   med:   {label:'Medicine',            ico:'💊', c:'#0a84ff'},
   feed:  {label:'Feeding',             ico:'🍼', c:'#ff9f0a'},
@@ -468,10 +472,16 @@ function render(animate){
   if (animate && tab==='today' && twoPane()) { const n = $('.tl .nowline', main); if (n) scrollTo(0, Math.max(0, n.getBoundingClientRect().top + scrollY - $('header').offsetHeight - 12)); }
 }
 function twoPane(){ return matchMedia('(min-width:800px)').matches; }
-function fitSide(){ const sd = document.querySelector('.side'); if (!sd) return; sd.classList.remove('free'); if (twoPane()) sd.classList.toggle('free', sd.offsetHeight > innerHeight - (document.querySelector('header').offsetHeight + document.querySelector('nav').offsetHeight + 20)); }
+function fitSide(){ const sd = document.querySelector('.side'); if (!sd) return; sd.classList.remove('free','t1','t2'); if (!twoPane()) return;
+  const room = innerHeight - (document.querySelector('header').offsetHeight + document.querySelector('nav').offsetHeight + 20);
+  for (const c of ['t1','t2','free']) { if (sd.offsetHeight <= room) break; sd.classList.add(c); } }
+/* iPhone Home Screen apps can stay shifted up after the keyboard closes (tab bar floats mid-screen): nudge the page so iOS re-seats it */
+function reseat(){ setTimeout(() => { if (dlg.open) return; const y = scrollY; scrollTo(0, y+1); requestAnimationFrame(() => { scrollTo(0, y); barSizes(); fitSide(); }); }, 150); }
 function barSizes(){ const r = document.documentElement.style, h = document.querySelector('header'), n = document.querySelector('nav');
   if (h) r.setProperty('--hh', h.offsetHeight+'px'); if (n) r.setProperty('--nh', n.offsetHeight+'px'); }
-addEventListener('resize', () => { barSizes(); fitSide(); }); addEventListener('orientationchange', () => setTimeout(barSizes, 300));
+addEventListener('resize', () => { barSizes(); fitSide(); }); addEventListener('orientationchange', () => setTimeout(reseat, 300));
+document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) reseat(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!dlg.open) reseat(); });
 function diapers(d){ return (S.diapers||{})[d] || []; }
 function diaperCard(){
   const L = diapers(viewDate), w = L.filter(x => x.k!=='dirty').length, dt = L.filter(x => x.k!=='wet').length;
@@ -1028,7 +1038,7 @@ function openDlg(html, onSubmit){
   dlg.scrollTop = 0;
 }
 dlg.addEventListener('click', e => { if (e.target===dlg) dlg.close(); });
-dlg.addEventListener('close', () => document.body.classList.remove('locked'));
+dlg.addEventListener('close', () => { document.body.classList.remove('locked'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); reseat(); });
 
 function slotDialog(s){
   const e = s.entry, it = s.item, isFeed = it.cat==='feed';
